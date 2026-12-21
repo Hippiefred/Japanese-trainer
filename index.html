@@ -3,1573 +3,1789 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MODAL COBALT8M // Web MIDI DIN Studio</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            chassis: '#0b0e14',
-            panel: '#131822',
-            panelLight: '#1a2130',
-            borderMetal: '#273142',
-            cyanGlow: '#00e5ff',
-            amberGlow: '#ff9100',
-            violetGlow: '#b388ff',
-          }
-        }
-      }
-    };
-  </script>
+  <title>Sakura Nihongo Quest 🌸</title>
   <style>
-    /* Custom Studio Hardware Styling & Scrollbars */
+    /* =====================================================================
+       1. DESIGN TOKENS & BASE STYLES (Zero external dependencies!)
+    ===================================================================== */
+    :root {
+      --bg-grad: linear-gradient(135deg, #fff1f5 0%, #fde8f4 35%, #e8eeff 75%, #fff7e6 100%);
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --card-border: rgba(253, 164, 184, 0.55);
+      --card-shadow: 0 10px 28px -10px rgba(244, 63, 107, 0.18), 0 4px 0 rgba(253, 164, 184, 0.35);
+      --text-main: #2d1b36;
+      --text-muted: #6e5270;
+      --sakura: #f43f6b;
+      --sakura-soft: #ffe4ec;
+      --sakura-mid: #fb7192;
+      --purple: #8b5cf6;
+      --purple-soft: #f3e8ff;
+      --amber: #f59e0b;
+      --amber-soft: #fef3c7;
+      --emerald: #10b981;
+      --emerald-soft: #d1fae5;
+      --sky: #0ea5e9;
+      --sky-soft: #e0f2fe;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-sans: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", "Rounded Mplus 1c", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      background-color: #0b0e14;
-      color: #e2e8f0;
-      user-select: none;
-      -webkit-user-select: none;
+      font-family: var(--font-sans);
+      background: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
       overflow-x: hidden;
+      line-height: 1.45;
     }
 
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b0e14;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #273142;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #00e5ff;
+    /* Floating Sakura Canvas */
+    #sakura-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
 
-    /* Hardware Brushed Panel Effect */
-    .hw-panel {
-      background: linear-gradient(180deg, #161c28 0%, #111620 100%);
-      border: 1px solid #263042;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-      border-radius: 10px;
+    .app-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    .hw-subpanel {
-      background: rgba(11, 14, 20, 0.65);
-      border: 1px solid #1e2636;
-      border-radius: 8px;
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-shadow);
+      padding: 18px;
     }
 
-    /* Rotary Knob Cursor & Interaction */
-    .knob-control {
-      cursor: ns-resize;
-      touch-action: none;
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.2s ease, border-color 0.2s ease;
     }
-    .knob-control:hover .knob-cap {
-      border-color: #475569;
-    }
-
-    /* Glowing LEDs */
-    .led-off {
-      background-color: #1e293b;
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
-    }
-    .led-cyan {
-      background-color: #00e5ff;
-      box-shadow: 0 0 8px #00e5ff, 0 0 14px rgba(0, 229, 255, 0.5);
-    }
-    .led-amber {
-      background-color: #ff9100;
-      box-shadow: 0 0 8px #ff9100, 0 0 14px rgba(255, 145, 0, 0.5);
+    button:active {
+      transform: scale(0.95);
     }
 
-    /* Joystick Pad */
-    .joystick-arena {
-      background: radial-gradient(circle at center, #182030 0%, #0b0e14 75%);
-      border: 1px solid #273142;
-      touch-action: none;
-      cursor: crosshair;
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-height: 42px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f43f6b, #a855f7);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(244, 63, 107, 0.3);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-soft {
+      background: var(--sakura-soft);
+      color: var(--sakura);
+      border: 2px solid rgba(244, 63, 107, 0.22);
+    }
+    .btn-soft:hover { background: #ffd1df; }
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.28);
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.3);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.75);
+      border: 2px solid rgba(253, 164, 184, 0.45);
+      color: var(--text-main);
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 2px solid #fca5a5;
     }
 
-    /* Piano Keys */
-    .piano-white {
-      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
-      border: 1px solid #475569;
-      border-radius: 0 0 5px 5px;
-      transition: background 0.05s;
+    /* =====================================================================
+       2. HEADER / DASHBOARD
+    ===================================================================== */
+    .header-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
-    .piano-white:active, .piano-white.active {
-      background: #00e5ff;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+    .mascot-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1 1 300px;
+      min-width: 0;
     }
-    .piano-black {
-      background: linear-gradient(180deg, #1e293b 0%, #090d14 100%);
-      border: 1px solid #000;
-      border-radius: 0 0 4px 4px;
-      z-index: 10;
-      transition: background 0.05s;
+    .mascot-box {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #ffc2d4, #ffe4ec, #fef3c7);
+      border: 3px solid #fff;
+      box-shadow: 0 6px 14px rgba(244, 63, 107, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
     }
-    .piano-black:active, .piano-black.active {
-      background: #ff9100;
-      box-shadow: 0 0 12px rgba(255, 145, 0, 0.7);
+    .level-badge {
+      position: absolute;
+      bottom: -8px;
+      right: -8px;
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+    .title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .app-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #e11d52, #9333ea, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .rank-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sakura-soft);
+      color: var(--sakura);
+      border: 1.5px solid rgba(244, 63, 107, 0.3);
+    }
+    .xp-wrap {
+      margin-top: 6px;
+      max-width: 320px;
+    }
+    .xp-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+    .xp-track {
+      width: 100%;
+      height: 12px;
+      background: #ffe4ec;
+      border-radius: 999px;
+      padding: 2px;
+      border: 1.5px solid #fda4b8;
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #fb7192, #a855f7, #fbbf24);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .xp-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+      transform: translateX(-100%);
+      animation: shimmer 2.2s infinite;
+    }
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+    .mascot-speech {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-style: italic;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      font-weight: 800;
+      font-size: 0.82rem;
+    }
+    .stat-streak { background: #fff7ed; border-color: #fed7aa; color: #ea580c; }
+    .stat-master { background: #ecfdf5; border-color: #a7f3d0; color: #059669; }
+    .stat-trophy { background: #fefce8; border-color: #fde68a; color: #ca8a04; cursor: pointer; }
+    .stat-label { font-size: 0.62rem; text-transform: uppercase; display: block; opacity: 0.8; line-height: 1; }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.85);
+      border: 2px solid rgba(253, 164, 184, 0.5);
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Mascot Animations */
+    .mascot-idle { animation: mascotIdle 3.2s ease-in-out infinite; }
+    .mascot-cheer { animation: mascotCheer 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 2; }
+    .mascot-oops { animation: mascotShake 0.45s ease; }
+    @keyframes mascotIdle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes mascotCheer {
+      0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
+      40% { transform: translateY(-13px) scale(1.1) rotate(-7deg); }
+      75% { transform: translateY(-8px) scale(1.06) rotate(7deg); }
+    }
+    @keyframes mascotShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px) rotate(-5deg); }
+      75% { transform: translateX(6px) rotate(5deg); }
+    }
+
+    /* =====================================================================
+       3. TABS NAV
+    ===================================================================== */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .tab-btn {
+      padding: 12px 10px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+      border: 2px solid rgba(253, 164, 184, 0.45);
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #f43f6b, #a855f7);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(244, 63, 107, 0.28);
+    }
+
+    .tab-panel { display: none; animation: fadeUp 0.25s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       4. KANA TRAINER
+    ===================================================================== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px solid rgba(253, 164, 184, 0.45);
+      color: var(--text-muted);
+    }
+    .filter-pill.active {
+      background: var(--sakura);
+      color: #fff;
+      border-color: var(--sakura);
+    }
+
+    .kana-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 10px;
+    }
+    .kana-card {
+      position: relative;
+      background: #fff;
+      border: 2px solid #fecdd9;
+      border-radius: 18px;
+      padding: 12px 6px 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kana-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--sakura-mid);
+      box-shadow: 0 8px 16px rgba(244, 63, 107, 0.14);
+    }
+    .kana-card.mastered {
+      background: linear-gradient(135deg, #ecfdf5, #ffffff);
+      border-color: #6ee7b7;
+    }
+    .kana-char {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+    .kana-romaji {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--sakura);
+      margin-top: 2px;
+    }
+    .kana-badge {
+      position: absolute;
+      top: 5px;
+      right: 6px;
+      font-size: 0.72rem;
+    }
+    .kana-type-tag {
+      position: absolute;
+      top: 6px;
+      left: 7px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      color: #9ca3af;
+    }
+
+    /* Quick Quiz Box */
+    .quiz-box {
+      max-width: 560px;
+      margin: 0 auto;
+      text-align: center;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #fecdd9;
+      border-radius: 22px;
+    }
+    .quiz-prompt-char {
+      font-size: 4.5rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin: 10px 0;
+      line-height: 1.1;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .quiz-opt {
+      padding: 16px 12px;
+      border-radius: 16px;
+      background: #fff;
+      border: 2.5px solid #fecdd9;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .quiz-opt:hover { border-color: var(--sakura-mid); background: #fff5f8; }
+    .quiz-opt.correct { background: #d1fae5; border-color: #10b981; color: #065f46; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+    .combo-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #d97706;
+      font-weight: 800;
+      font-size: 0.78rem;
+      border: 1.5px solid #fcd34d;
+    }
+
+    /* =====================================================================
+       5. VOCAB FLASHCARDS (3D Flip)
+    ===================================================================== */
+    .flashcard-stage {
+      perspective: 1200px;
+      max-width: 500px;
+      margin: 12px auto 16px;
+    }
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 270px;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 26px;
+      background: #fff;
+      border: 3px solid #fda4b8;
+      box-shadow: 0 12px 28px rgba(244, 63, 107, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 8px;
+    }
+    .fc-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #fff5f8, #f5f3ff);
+      border-color: #c4b5fd;
+    }
+    .fc-jp {
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .fc-furigana {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--purple);
+    }
+    .fc-romaji {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--sakura);
+    }
+    .fc-en {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #4c1d95;
+    }
+    .fc-cat {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sakura-soft);
+      color: var(--sakura);
+    }
+    .fc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .custom-form {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 2px dashed #fecdd9;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #fecdd9;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--sakura);
+    }
+
+    /* =====================================================================
+       6. BOSS BATTLE (Kanji Slime)
+    ===================================================================== */
+    .boss-arena {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .boss-hp-track {
+      width: 100%;
+      height: 18px;
+      background: #fee2e2;
+      border: 2px solid #fca5a5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .boss-hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      transition: width 0.35s ease;
+    }
+    .slime-wrap {
+      display: inline-block;
+      margin: 8px 0;
+      animation: slimeBounce 2.2s ease-in-out infinite;
+    }
+    .slime-hit {
+      animation: slimeHit 0.4s ease !important;
+    }
+    @keyframes slimeBounce {
+      0%, 100% { transform: scale(1, 1) translateY(0); }
+      50% { transform: scale(1.06, 0.92) translateY(4px); }
+    }
+    @keyframes slimeHit {
+      0% { transform: translateX(0) scale(1); filter: brightness(1); }
+      25% { transform: translateX(-14px) scale(0.88); filter: brightness(2); }
+      60% { transform: translateX(12px) scale(0.95); filter: hue-rotate(30deg); }
+      100% { transform: translateX(0) scale(1); filter: brightness(1); }
+    }
+
+    /* =====================================================================
+       7. COMIC POPUPS, BURST PARTICLES & MODALS
+    ===================================================================== */
+    .comic-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-weight: 900;
+      font-size: 1.5rem;
+      color: #fde047;
+      text-shadow: 2px 2px 0 #1e1b4b, -1px -1px 0 #1e1b4b, 1px -1px 0 #1e1b4b, -1px 1px 0 #1e1b4b, 0 4px 10px rgba(0,0,0,0.28);
+      animation: comicFloat 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      white-space: nowrap;
+    }
+    @keyframes comicFloat {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.5) rotate(-8deg); }
+      20% { opacity: 1; transform: translate(-50%, -22px) scale(1.22) rotate(5deg); }
+      50% { transform: translate(-50%, -44px) scale(1) rotate(-3deg); }
+      100% { opacity: 0; transform: translate(-50%, -86px) scale(0.95) rotate(2deg); }
+    }
+    .burst-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      font-size: 1.15rem;
+      animation: burstMove 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes burstMove {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(0deg); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot)); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(29, 14, 43, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 26px;
+      border: 3px solid #fda4b8;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      padding: 22px;
+      text-align: center;
+      animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .trophy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+      text-align: center;
+    }
+    .trophy-item {
+      padding: 12px 8px;
+      border-radius: 16px;
+      border: 2px solid #e5e7eb;
+      background: #f9fafb;
+      opacity: 0.5;
+      filter: grayscale(1);
+    }
+    .trophy-item.unlocked {
+      opacity: 1;
+      filter: none;
+      background: linear-gradient(135deg, #fefce8, #fff1f5);
+      border-color: #fbbf24;
+    }
+
+    @media (max-width: 600px) {
+      .tabs-bar { grid-template-columns: 1fr; }
+      .quiz-options { grid-template-columns: 1fr; }
+      .kana-char { font-size: 1.75rem; }
+      .fc-jp { font-size: 2.2rem; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans text-sm">
+<body>
+  <canvas id="sakura-canvas"></canvas>
 
-  <!-- TOP HARDWARE HEADER BAR -->
-  <header class="sticky top-0 z-40 bg-[#0d1118]/95 backdrop-blur border-b border-borderMetal px-3 py-2.5 shadow-lg">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      
-      <!-- Brand Logo & Hardware Badge -->
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyanGlow/20 to-amberGlow/20 border border-cyanGlow/40 flex items-center justify-center shadow-inner">
-          <span class="font-mono font-bold text-cyanGlow text-base tracking-tighter">C8</span>
+  <div class="app-wrap">
+    <!-- DASHBOARD / PROGRESS HEADER -->
+    <header class="card header-card">
+      <div class="mascot-area">
+        <div class="mascot-box mascot-idle" id="mascot-box" title="Click me for motivation!">
+          <svg viewBox="0 0 100 100" width="66" height="66" aria-label="Kitsune-chan mascot">
+            <path d="M22 44 L15 15 L40 30 Z" fill="#ffb6c9" stroke="#4c1d45" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M22 36 L19 21 L34 30 Z" fill="#fff0f5"/>
+            <path d="M78 44 L85 15 L60 30 Z" fill="#ffb6c9" stroke="#4c1d45" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M78 36 L81 21 L66 30 Z" fill="#fff0f5"/>
+            <circle cx="50" cy="56" r="32" fill="#fff7fa" stroke="#4c1d45" stroke-width="3"/>
+            <path d="M35 30 Q50 18 65 30 Q50 38 35 30 Z" fill="#fb7192"/>
+            <circle cx="50" cy="36" r="4" fill="#fbbf24" stroke="#4c1d45" stroke-width="1.5"/>
+            <ellipse cx="29" cy="64" rx="6" ry="3.5" fill="#fda4b8" opacity="0.8"/>
+            <ellipse cx="71" cy="64" rx="6" ry="3.5" fill="#fda4b8" opacity="0.8"/>
+            <g id="mascot-eyes">
+              <circle cx="36" cy="55" r="4.8" fill="#4c1d45"/>
+              <circle cx="34.5" cy="53" r="1.8" fill="#fff"/>
+              <circle cx="64" cy="55" r="4.8" fill="#4c1d45"/>
+              <circle cx="62.5" cy="53" r="1.8" fill="#fff"/>
+            </g>
+            <path id="mascot-mouth" d="M44 65 Q50 71 56 65" fill="none" stroke="#4c1d45" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <span class="level-badge" id="level-badge">LV.1</span>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold tracking-wider text-white text-sm sm:text-base">MODAL <span class="text-cyanGlow">COBALT8M</span></h1>
-            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-amberGlow/15 text-amberGlow border border-amberGlow/30">5-PIN DIN STUDIO</span>
+
+        <div style="min-width:0; flex:1;">
+          <div class="title-row">
+            <h1 class="app-title">Sakura Nihongo Quest</h1>
+            <span class="rank-pill" id="rank-pill">Kana Sprout</span>
           </div>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Web MIDI CC Controller &amp; Patch Librarian</p>
+          <div class="xp-wrap">
+            <div class="xp-labels">
+              <span>XP Progress</span>
+              <span id="xp-text" style="color:var(--sakura);">0 / 100 XP</span>
+            </div>
+            <div class="xp-track">
+              <div class="xp-fill" id="xp-fill"></div>
+            </div>
+          </div>
+          <p class="mascot-speech" id="mascot-speech">"Ganbatte! Let's learn Japanese together!"</p>
         </div>
       </div>
 
-      <!-- MIDI Port Routing & Channel Bar -->
-      <div class="flex flex-wrap items-center gap-2 bg-chassis/90 border border-borderMetal rounded-lg px-2.5 py-1.5">
-        <!-- TX / RX LEDs -->
-        <div class="flex items-center gap-2 pr-2 border-r border-borderMetal">
-          <div class="flex items-center gap-1" title="MIDI Out Activity (TX)">
-            <span id="led-tx" class="w-2.5 h-2.5 rounded-full led-off transition-all duration-75"></span>
-            <span class="text-[10px] font-mono text-slate-400">TX</span>
-          </div>
-          <div class="flex items-center gap-1" title="MIDI In Activity (RX)">
-            <span id="led-rx" class="w-2.5 h-2.5 rounded-full led-off transition-all duration-75"></span>
-            <span class="text-[10px] font-mono text-slate-400">RX</span>
+      <div class="stats-row">
+        <div class="stat-pill stat-streak">
+          <span style="font-size:1.2rem;">🔥</span>
+          <div>
+            <span class="stat-label">Streak</span>
+            <span id="streak-text">0 days</span>
           </div>
         </div>
-
-        <!-- MIDI Output Select -->
-        <div class="flex items-center gap-1.5">
-          <label for="midi-out-select" class="text-[10px] font-mono uppercase text-cyanGlow">OUT:</label>
-          <select id="midi-out-select" class="bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-cyanGlow max-w-[150px] sm:max-w-[190px]">
-            <option value="">-- Scanning MIDI --</option>
-          </select>
+        <div class="stat-pill stat-master">
+          <span style="font-size:1.2rem;">🌸</span>
+          <div>
+            <span class="stat-label">Mastered</span>
+            <span id="mastered-text">0</span>
+          </div>
         </div>
-
-        <!-- MIDI Input Select (Two-way DIN sync) -->
-        <div class="flex items-center gap-1.5">
-          <label for="midi-in-select" class="text-[10px] font-mono uppercase text-amberGlow">IN:</label>
-          <select id="midi-in-select" class="bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amberGlow max-w-[150px] sm:max-w-[190px]">
-            <option value="">-- None (1-Way) --</option>
-          </select>
-        </div>
-
-        <!-- MIDI Channel -->
-        <div class="flex items-center gap-1.5 pl-1 border-l border-borderMetal">
-          <label for="midi-channel" class="text-[10px] font-mono uppercase text-slate-400">CH:</label>
-          <select id="midi-channel" class="bg-panel border border-borderMetal text-white font-mono text-xs rounded px-1.5 py-1 focus:outline-none focus:border-cyanGlow">
-            <!-- Populated 1-16 by JS -->
-          </select>
-        </div>
-
-        <!-- Rescan Button -->
-        <button id="btn-rescan-midi" title="Rescan Web MIDI Ports" class="p-1.5 rounded bg-panel hover:bg-panelLight border border-borderMetal text-slate-300 hover:text-cyanGlow transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <button class="stat-pill stat-trophy" id="open-trophies-btn">
+          <span style="font-size:1.2rem;">🏆</span>
+          <div>
+            <span class="stat-label">Trophies</span>
+            <span id="trophy-text">0 / 6</span>
+          </div>
         </button>
+        <button class="icon-btn" id="sound-toggle-btn" title="Mute / Unmute audio">🔔</button>
+        <button class="icon-btn" id="reset-open-btn" title="Reset progress">🗑️</button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs-bar">
+      <button class="tab-btn active" data-tab="kana">あ Kana Trainer</button>
+      <button class="tab-btn" data-tab="vocab">🃏 Vocab Flashcards</button>
+      <button class="tab-btn" data-tab="boss">⚔️ Kanji Slime Boss</button>
+    </nav>
+
+    <!-- TAB 1: KANA TRAINER -->
+    <section class="card tab-panel active" id="panel-kana">
+      <div class="toolbar">
+        <div class="pill-group" id="kana-script-filters">
+          <button class="filter-pill active" data-script="hiragana">Hiragana</button>
+          <button class="filter-pill" data-script="katakana">Katakana</button>
+          <button class="filter-pill" data-script="both">Both</button>
+        </div>
+        <div class="pill-group">
+          <button class="btn btn-soft" id="toggle-kana-romaji">Romaji: ON</button>
+          <button class="btn btn-primary" id="toggle-kana-quiz">⚡ Quick Quiz</button>
+        </div>
       </div>
 
-      <!-- Live MIDI Monitor Ticker -->
-      <div class="hidden xl:flex items-center gap-2 bg-black/60 border border-borderMetal rounded-lg px-3 py-1.5 font-mono text-xs min-w-[230px]">
-        <span class="text-[10px] text-slate-500 uppercase">MSG:</span>
-        <span id="midi-monitor-text" class="text-cyanGlow truncate">READY // 5-PIN DIN</span>
+      <!-- Browse Grid -->
+      <div id="kana-browse-view">
+        <div class="kana-grid" id="kana-grid"></div>
       </div>
-    </div>
-  </header>
 
-  <!-- PATCH MANAGEMENT & QUICK ACTIONS TOOLBAR -->
-  <div class="bg-panel/80 border-b border-borderMetal px-3 py-2">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
-      
-      <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-1 bg-chassis p-1 rounded-lg border border-borderMetal" role="tablist">
-        <button data-tab="synth" class="tab-btn active px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40">
-          1. SYNTH &amp; ENVELOPES
-        </button>
-        <button data-tab="modfx" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white border border-transparent">
-          2. MOD MATRIX &amp; FX
-        </button>
-        <button data-tab="arpperf" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white border border-transparent">
-          3. ARP / SEQ &amp; JOYSTICK
-        </button>
-      </nav>
+      <!-- Quick Quiz View -->
+      <div id="kana-quiz-view" style="display:none;">
+        <div class="quiz-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="combo-badge" id="kana-combo-badge">Combo x1</span>
+            <button class="filter-pill" id="kana-quiz-dir-btn">Kana → Romaji</button>
+          </div>
+          <p style="font-size:0.85rem; color:var(--text-muted); font-weight:700;" id="kana-quiz-subtitle">
+            Pick the matching sound!
+          </p>
+          <div class="quiz-prompt-char" id="kana-quiz-prompt">あ</div>
+          <button class="btn btn-soft" id="kana-quiz-speak-btn" style="padding:6px 12px; min-height:34px; font-size:0.82rem;">🔊 Hear Sound</button>
+          <div class="quiz-options" id="kana-quiz-options"></div>
+          <p id="kana-quiz-feedback" style="margin-top:12px; font-weight:800; min-height:22px; color:var(--sakura);"></p>
+        </div>
+      </div>
+    </section>
 
-      <!-- Patch Librarian & Sound Design Tools -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <select id="patch-preset-select" class="bg-chassis border border-borderMetal text-xs text-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-cyanGlow">
-          <option value="">-- Saved Patches --</option>
-        </select>
+    <!-- TAB 2: VOCAB & PHRASES FLASHCARDS -->
+    <section class="card tab-panel" id="panel-vocab">
+      <div class="toolbar">
+        <div class="pill-group" id="vocab-cat-filters">
+          <button class="filter-pill active" data-cat="All">All</button>
+          <button class="filter-pill" data-cat="Greetings">Greetings</button>
+          <button class="filter-pill" data-cat="Daily Life">Daily Life</button>
+          <button class="filter-pill" data-cat="Anime & Fun">Anime & Fun</button>
+          <button class="filter-pill" data-cat="Travel & Food">Travel & Food</button>
+        </div>
+        <div class="pill-group">
+          <button class="btn btn-soft" id="toggle-furigana">Furigana: ON</button>
+          <button class="btn btn-soft" id="toggle-vocab-romaji">Romaji: ON</button>
+        </div>
+      </div>
 
-        <button id="btn-save-patch" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition">
-          Save
-        </button>
-        <button id="btn-export-json" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition" title="Download Patch as JSON">
-          Export
-        </button>
-        <label class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition cursor-pointer" title="Load Patch JSON">
-          Import
-          <input type="file" id="input-import-json" accept=".json" class="hidden" />
-        </label>
+      <div style="text-align:center; font-size:0.82rem; font-weight:800; color:var(--text-muted);" id="fc-counter">
+        Card 1 / 12 • Click card to flip
+      </div>
 
-        <div class="h-4 w-[1px] bg-borderMetal mx-0.5"></div>
+      <div class="flashcard-stage">
+        <div class="flashcard" id="flashcard">
+          <div class="fc-face fc-front">
+            <span class="fc-cat" id="fc-cat">Greetings</span>
+            <div class="fc-furigana" id="fc-furigana">こんにちは</div>
+            <div class="fc-jp" id="fc-jp">こんにちは</div>
+            <div class="fc-romaji" id="fc-romaji">Konnichiwa</div>
+            <span id="fc-mastered-tag" style="font-size:0.78rem; font-weight:800; color:var(--emerald);"></span>
+          </div>
+          <div class="fc-face fc-back">
+            <span class="fc-cat">Meaning</span>
+            <div class="fc-en" id="fc-en">Hello / Good afternoon</div>
+            <div class="fc-romaji" id="fc-back-romaji">Konnichiwa</div>
+            <div style="font-size:0.82rem; color:var(--text-muted); font-weight:700;" id="fc-note">Tap to flip back</div>
+          </div>
+        </div>
+      </div>
 
-        <!-- Send Full Patch Dump (5ms DIN-safe burst) -->
-        <button id="btn-send-dump" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-cyanGlow/15 hover:bg-cyanGlow/25 border border-cyanGlow/50 text-cyanGlow transition flex items-center gap-1.5" title="Send all current CC values over 5-pin DIN with 5ms pacing">
-          <span>⚡ Sync All CCs</span>
-        </button>
+      <div class="fc-actions">
+        <button class="btn btn-ghost" id="fc-prev-btn">◀ Prev</button>
+        <button class="btn btn-soft" id="fc-speak-btn">🔊 Speak</button>
+        <button class="btn btn-amber" id="fc-learning-btn">🤔 Still Learning</button>
+        <button class="btn btn-emerald" id="fc-gotit-btn">✨ Got It! (+20 XP)</button>
+        <button class="btn btn-ghost" id="fc-next-btn">Next ▶</button>
+      </div>
 
-        <!-- Alien Mutate Button -->
-        <button id="btn-alien-mutate" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-amberGlow/15 hover:bg-amberGlow/25 border border-amberGlow/50 text-amberGlow transition flex items-center gap-1.5" title="Randomize synthesis parameters for extraterrestrial sounds">
-          <span>👽 Alien Mutate</span>
-        </button>
+      <!-- Add Custom Flashcard -->
+      <div class="custom-form">
+        <h3 style="font-size:0.95rem; font-weight:800; color:var(--text-main);">➕ Add Custom Flashcard</h3>
+        <form id="add-card-form" class="form-grid">
+          <input id="c-jp" type="text" placeholder="Japanese (e.g., 猫)" required />
+          <input id="c-furi" type="text" placeholder="Furigana (e.g., ねこ)" />
+          <input id="c-romaji" type="text" placeholder="Romaji (e.g., Neko)" required />
+          <input id="c-en" type="text" placeholder="English meaning (e.g., Cat)" required />
+          <select id="c-cat">
+            <option value="Greetings">Greetings</option>
+            <option value="Daily Life">Daily Life</option>
+            <option value="Anime & Fun">Anime & Fun</option>
+            <option value="Travel & Food">Travel & Food</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Save Card</button>
+        </form>
+      </div>
+    </section>
 
-        <!-- Init Patch -->
-        <button id="btn-init-patch" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-chassis hover:bg-slate-800 border border-borderMetal text-slate-400 hover:text-white transition">
-          Init
-        </button>
+    <!-- TAB 3: BOSS BATTLE -->
+    <section class="card tab-panel" id="panel-boss">
+      <div class="boss-arena">
+        <h2 style="font-size:1.4rem; font-weight:900; color:#e11d52;">⚔️ Boss Battle: Kanji Slime</h2>
+        <p style="font-size:0.86rem; color:var(--text-muted); font-weight:700;" id="boss-status-text">
+          Answer 5 rapid-fire questions to defeat the slime and earn +150 bonus XP!
+        </p>
 
-        <!-- MIDI Panic -->
-        <button id="btn-panic" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-rose-950/60 hover:bg-rose-900/70 border border-rose-700/60 text-rose-300 transition" title="Send CC 123 All Notes Off & CC 120 All Sound Off">
-          PANIC
-        </button>
+        <div class="boss-hp-track">
+          <div class="boss-hp-fill" id="boss-hp-fill" style="width:100%;"></div>
+        </div>
+        <div style="font-size:0.8rem; font-weight:800; color:#dc2626;" id="boss-hp-text">HP: 100 / 100</div>
+
+        <!-- Cute SVG Kanji Slime Boss -->
+        <div class="slime-wrap" id="boss-slime">
+          <svg viewBox="0 0 180 140" width="160" height="125" aria-label="Kanji Slime Boss">
+            <path d="M25 110 Q15 55 90 25 Q165 55 155 110 Q150 130 90 130 Q30 130 25 110 Z" fill="#a78bfa" stroke="#4c1d95" stroke-width="5"/>
+            <ellipse cx="62" cy="52" rx="16" ry="8" fill="#ddd6fe" transform="rotate(-20 62 52)"/>
+            <text x="90" y="65" text-anchor="middle" font-size="22" font-weight="900" fill="#fef08a" stroke="#4c1d95" stroke-width="1">漢</text>
+            <circle cx="62" cy="88" r="7" fill="#1e1b4b"/>
+            <circle cx="60" cy="85" r="2.5" fill="#fff"/>
+            <circle cx="118" cy="88" r="7" fill="#1e1b4b"/>
+            <circle cx="116" cy="85" r="2.5" fill="#fff"/>
+            <ellipse cx="45" cy="96" rx="9" ry="5" fill="#f9a8d4" opacity="0.8"/>
+            <ellipse cx="135" cy="96" rx="9" ry="5" fill="#f9a8d4" opacity="0.8"/>
+            <path d="M78 99 Q90 109 102 99" fill="none" stroke="#1e1b4b" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div id="boss-start-area">
+          <button class="btn btn-primary" id="start-boss-btn" style="font-size:1.05rem; padding:14px 28px;">
+            🔥 Start 5-Question Battle
+          </button>
+        </div>
+
+        <div id="boss-quiz-area" style="display:none; text-align:center;">
+          <div class="quiz-box" style="margin-top:8px;">
+            <div style="font-size:0.78rem; font-weight:800; color:var(--purple);" id="boss-q-num">Question 1 / 5</div>
+            <div style="font-size:0.85rem; font-weight:700; color:var(--text-muted); margin-top:4px;" id="boss-q-label">What does this mean?</div>
+            <div class="quiz-prompt-char" id="boss-q-prompt" style="font-size:2.8rem;">あ</div>
+            <div class="quiz-options" id="boss-q-options"></div>
+            <p id="boss-feedback" style="margin-top:10px; font-weight:800; min-height:22px; color:var(--sakura);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- KANA DETAIL MODAL (Mnemonic + Stroke Hint + Pronunciation) -->
+  <div class="modal-backdrop" id="kana-modal">
+    <div class="modal-box">
+      <div style="font-size:0.75rem; font-weight:800; color:var(--purple); text-transform:uppercase;" id="km-script">Hiragana</div>
+      <div style="font-size:4.6rem; font-weight:900; line-height:1.1; margin:6px 0;" id="km-char">あ</div>
+      <div style="font-size:1.4rem; font-weight:900; color:var(--sakura); margin-bottom:10px;" id="km-romaji">a</div>
+      <div style="background:#fff5f8; border:2px solid #fecdd9; border-radius:16px; padding:12px; text-align:left; font-size:0.88rem; margin-bottom:14px;">
+        <div><strong>✏️ Stroke hint:</strong> <span id="km-stroke"></span></div>
+        <div style="margin-top:6px;"><strong>💡 Mnemonic:</strong> <span id="km-mnemonic"></span></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+        <button class="btn btn-soft" id="km-speak-btn">🔊 Pronounce</button>
+        <button class="btn btn-emerald" id="km-master-btn">✓ Mark Mastered</button>
+        <button class="btn btn-ghost" id="km-close-btn">Close</button>
       </div>
     </div>
   </div>
 
-  <!-- TOAST / STATUS NOTIFICATION BANNER -->
-  <div id="toast-container" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- MAIN STUDIO WORKSPACE -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-4">
-
-    <!-- ===================================================================== -->
-    <!-- TAB 1: MAIN SYNTH, FILTER, ENVELOPES & LFOs                           -->
-    <!-- ===================================================================== -->
-    <section id="tab-synth" class="tab-content space-y-4">
-      
-      <!-- Top Row: Oscillators 1 & 2 + Voice + Filter -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        <!-- OSCILLATORS & VOICE (8 cols on lg) -->
-        <div class="lg:col-span-8 hw-panel p-4 flex flex-col justify-between gap-4">
-          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
-              <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">1. Oscillators &amp; Voice Architecture</h2>
-            </div>
-            <span class="text-[11px] font-mono text-slate-400">2x 4-Oscillator Groups // 34 Algorithms</span>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <!-- OSC 1 Group -->
-            <div class="hw-subpanel p-3 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-white tracking-wide">OSC GROUP 1</span>
-                <span class="text-[10px] font-mono text-cyanGlow">CC 62 / 16 / 19</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-osc1"></div>
-              <div class="grid grid-cols-2 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-osc1-tune"></div>
-            </div>
-
-            <!-- OSC 2 Group -->
-            <div class="hw-subpanel p-3 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-white tracking-wide">OSC GROUP 2</span>
-                <span class="text-[10px] font-mono text-amberGlow">CC 63 / 17 / 20</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-osc2"></div>
-              <div class="grid grid-cols-2 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-osc2-tune"></div>
-            </div>
-
-            <!-- MIX & VOICE Group -->
-            <div class="hw-subpanel p-3 space-y-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-white tracking-wide">MIX &amp; VOICE</span>
-                <span class="text-[10px] font-mono text-slate-400">CC 18 / 9 / 5</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-voice-top"></div>
-              <div class="grid grid-cols-3 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-voice-bottom"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- MORPHABLE 4-POLE LADDER FILTER (4 cols on lg) -->
-        <div class="lg:col-span-4 hw-panel p-4 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
-              <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">2. Morphable Filter</h2>
-            </div>
-            <span class="text-[10px] font-mono text-slate-400">CC 34 / 35 / 33 / 42</span>
-          </div>
-
-          <!-- Live Filter Curve Visualizer SVG -->
-          <div class="bg-chassis border border-borderMetal rounded-lg p-2 relative overflow-hidden h-24 flex items-center justify-center">
-            <svg id="filter-visualizer" viewBox="0 0 260 80" class="w-full h-full">
-              <defs>
-                <linearGradient id="filterGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.35" />
-                  <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.0" />
-                </linearGradient>
-              </defs>
-              <!-- Grid lines -->
-              <line x1="0" y1="20" x2="260" y2="20" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
-              <line x1="0" y1="40" x2="260" y2="40" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
-              <line x1="0" y1="60" x2="260" y2="60" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
-              <path id="filter-fill" d="" fill="url(#filterGrad)" />
-              <path id="filter-curve" d="" fill="none" stroke="#00e5ff" stroke-width="2.5" stroke-linecap="round" />
-            </svg>
-            <span id="filter-mode-readout" class="absolute top-1.5 right-2 text-[10px] font-mono text-cyanGlow bg-panel/90 px-1.5 py-0.5 rounded border border-borderMetal">LP → BP → HP</span>
-          </div>
-
-          <!-- Filter Knobs -->
-          <div class="grid grid-cols-4 gap-2 place-items-center" id="group-filter"></div>
-        </div>
-      </div>
-
-      <!-- Middle Row: Envelopes (FEG, AEG, MEG, All EGs) -->
-      <div class="hw-panel p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
-            <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">3. Envelope Generators (FEG / AEG / MEG &amp; Global)</h2>
-          </div>
-          <!-- Live Envelope Shape Visualizer -->
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] font-mono text-slate-400">Active EG Preview: <strong id="active-eg-label" class="text-cyanGlow">FEG</strong></span>
-            <div class="w-40 h-9 bg-chassis border border-borderMetal rounded px-1 py-0.5">
-              <svg id="eg-visualizer" viewBox="0 0 160 32" class="w-full h-full">
-                <path id="eg-curve" d="M 4 28 L 30 4 L 70 16 L 120 16 L 154 28" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-          <!-- Filter EG -->
-          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="FEG">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-cyanGlow">FILTER EG (FEG)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 22–25, 32, 81</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-feg"></div>
-          </div>
-
-          <!-- Amp EG -->
-          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="AEG">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amberGlow">AMP EG (AEG)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 26–29, 51, 80</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-aeg"></div>
-          </div>
-
-          <!-- Mod EG -->
-          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="MEG">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-violetGlow">MOD EG (MEG)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 43–46, 49, 82</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-meg"></div>
-          </div>
-
-          <!-- Global All EGs -->
-          <div class="hw-subpanel p-3 space-y-2 border-cyanGlow/25">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-white">ALL EGs MACRO</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 84–87</span>
-            </div>
-            <p class="text-[10px] text-slate-400 leading-tight">Simultaneously offsets Attack, Decay, Sustain &amp; Release across FEG, AEG &amp; MEG.</p>
-            <div class="grid grid-cols-2 gap-2 place-items-center pt-1" id="group-all-eg"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bottom Row: LFOs 1, 2 & 3 -->
-      <div class="hw-panel p-4 space-y-3">
-        <div class="flex items-center justify-between border-b border-borderMetal pb-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
-            <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">4. Low Frequency Oscillators (LFO 1 Global, LFO 2 &amp; LFO 3 Poly)</h2>
-          </div>
-          <span class="text-[11px] font-mono text-slate-400">Sine / Tri / Saw / Square / S&amp;H</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <!-- LFO 1 -->
-          <div class="hw-subpanel p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-cyanGlow">LFO 1 (GLOBAL)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 36, 37, 39, 52, 56</span>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5 place-items-center" id="group-lfo1"></div>
-          </div>
-
-          <!-- LFO 2 -->
-          <div class="hw-subpanel p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-amberGlow">LFO 2 (POLY)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 47, 48, 50, 54, 57</span>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5 place-items-center" id="group-lfo2"></div>
-          </div>
-
-          <!-- LFO 3 -->
-          <div class="hw-subpanel p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-violetGlow">LFO 3 (POLY)</span>
-              <span class="text-[10px] font-mono text-slate-400">CC 3, 13, 21</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-lfo3"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 2: MODULATION MATRIX (SLOTS 1-8) & FX / GAIN                      -->
-    <!-- ===================================================================== -->
-    <section id="tab-modfx" class="tab-content hidden space-y-4">
-      
-      <!-- FX, Audio In & Gain Section -->
-      <div class="hw-panel p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
-            <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">5. Stereo FX Engine, External Audio In &amp; Gain</h2>
-          </div>
-          <span class="text-[11px] font-mono text-slate-400">Tip: Route Mod Matrix Slots to FX1–3 Params A–F for live FX tweaks</span>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 place-items-center" id="group-fx-audio"></div>
-      </div>
-
-      <!-- 8-Slot Modulation Matrix -->
-      <div class="hw-panel p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
-            <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">7. 8-Slot Modulation Matrix (Source → Destination → Depth)</h2>
-          </div>
-          <span class="text-[11px] font-mono text-slate-400">Sources: CC 100–107 // Destinations: CC 108–115 // Depths: CC 88–95</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="mod-matrix-grid">
-          <!-- 8 Mod Slots injected via JS -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 3: ARPEGGIATOR, SEQUENCER & PERFORMANCE / JOYSTICK                -->
-    <!-- ===================================================================== -->
-    <section id="tab-arpperf" class="tab-content hidden space-y-4">
-      
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        <!-- Arpeggiator & Sequencer (7 cols) -->
-        <div class="lg:col-span-7 hw-panel p-4 space-y-4">
-          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
-              <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">6. Arpeggiator &amp; Real-Time / Step Sequencer</h2>
-            </div>
-            <span class="text-[10px] font-mono text-slate-400">CC 53, 58–61, 67–72, 78, 79</span>
-          </div>
-
-          <!-- Arpeggiator Subpanel -->
-          <div class="hw-subpanel p-3 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-cyanGlow">ARPEGGIATOR</span>
-              <button id="btn-arp-toggle" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-chassis border border-borderMetal text-slate-300 hover:border-cyanGlow transition">
-                ARP STATUS (CC 58)
-              </button>
-            </div>
-            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 place-items-center" id="group-arp"></div>
-          </div>
-
-          <!-- Sequencer Subpanel -->
-          <div class="hw-subpanel p-3 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-amberGlow">SEQUENCER CONTROLS</span>
-              <!-- Quick Transport / Action Triggers -->
-              <div class="flex flex-wrap gap-1.5">
-                <button data-cc="72" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-rose-700/60 text-rose-200">● REC (72)</button>
-                <button data-cc="68" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">MUTE (68)</button>
-                <button data-cc="70" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">HOLD (70)</button>
-                <button data-cc="71" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">LOOP (71)</button>
-                <button data-cc="69" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-amberGlow/20 hover:bg-amberGlow/30 border border-amberGlow/50 text-amberGlow">CLEAR (69)</button>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 place-items-center" id="group-seq"></div>
-          </div>
-        </div>
-
-        <!-- Performance, X/Y Joystick & System Messages (5 cols) -->
-        <div class="lg:col-span-5 hw-panel p-4 space-y-4">
-          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
-              <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">8. X/Y Joystick, Pedals &amp; System</h2>
-            </div>
-            <span class="text-[10px] font-mono text-slate-400">CC 1, 116, 117, 118</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-            <!-- Virtual X/Y Joystick -->
-            <div class="flex flex-col items-center gap-2">
-              <div id="joystick-pad" class="joystick-arena w-44 h-44 rounded-xl relative flex items-center justify-center shadow-inner">
-                <!-- Crosshairs -->
-                <div class="absolute inset-x-0 h-[1px] bg-borderMetal pointer-events-none"></div>
-                <div class="absolute inset-y-0 w-[1px] bg-borderMetal pointer-events-none"></div>
-                <span class="absolute top-1.5 text-[9px] font-mono text-cyanGlow pointer-events-none">Y+ (CC 1)</span>
-                <span class="absolute bottom-1.5 text-[9px] font-mono text-slate-400 pointer-events-none">Y- (CC 118)</span>
-                <span class="absolute left-1.5 text-[9px] font-mono text-slate-400 pointer-events-none">X- (117)</span>
-                <span class="absolute right-1.5 text-[9px] font-mono text-amberGlow pointer-events-none">X+ (116)</span>
-                <!-- Puck -->
-                <div id="joystick-puck" class="w-7 h-7 rounded-full bg-gradient-to-br from-cyanGlow to-blue-600 border-2 border-white shadow-[0_0_15px_rgba(0,229,255,0.8)] absolute pointer-events-none" style="left: calc(50% - 14px); top: calc(50% - 14px);"></div>
-              </div>
-              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input type="checkbox" id="joystick-spring" checked class="accent-cyanGlow rounded" />
-                <span>Spring-return to center</span>
-              </label>
-            </div>
-
-            <!-- Pedals, Bank Change & System Buttons -->
-            <div class="space-y-3">
-              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-perf-knobs"></div>
-              
-              <div class="hw-subpanel p-2.5 space-y-2">
-                <span class="text-[10px] font-mono uppercase text-slate-400 block">System &amp; MIDI Mode Commands</span>
-                <div class="grid grid-cols-2 gap-1.5">
-                  <button data-sys-cc="125" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-cyanGlow/20 border border-borderMetal hover:border-cyanGlow text-cyanGlow transition">Omni On (125)</button>
-                  <button data-sys-cc="124" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-300 transition">Omni Off (124)</button>
-                  <button data-sys-cc="121" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-amberGlow/20 border border-borderMetal hover:border-amberGlow text-amberGlow transition">Reset CCs (121)</button>
-                  <button data-sys-cc="120" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-rose-700/60 text-rose-200 transition">Sound Off (120)</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-  </main>
-
-  <!-- BOTTOM AUDITION KEYBOARD BAR (ALWAYS ACCESSIBLE) -->
-  <footer class="bg-[#0d1118] border-t border-borderMetal px-3 py-2.5 mt-auto">
-    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-      
-      <!-- Octave & Velocity Controls -->
-      <div class="flex items-center gap-3">
-        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Audition Keys</span>
-        <div class="flex items-center gap-1 bg-chassis border border-borderMetal rounded-md p-1">
-          <button id="btn-oct-down" class="px-2 py-0.5 text-xs font-mono bg-panel hover:bg-panelLight rounded text-slate-300">- Oct</button>
-          <span id="kbd-octave-display" class="px-2 text-xs font-mono text-cyanGlow font-bold">C3</span>
-          <button id="btn-oct-up" class="px-2 py-0.5 text-xs font-mono bg-panel hover:bg-panelLight rounded text-slate-300">+ Oct</button>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="text-[10px] font-mono text-slate-400">VEL:</span>
-          <input type="range" id="kbd-velocity" min="1" max="127" value="100" class="w-20 accent-cyanGlow cursor-pointer" />
-          <span id="kbd-vel-val" class="text-[11px] font-mono text-slate-300 w-6">100</span>
-        </div>
-      </div>
-
-      <!-- Interactive 2-Octave Mini Keyboard -->
-      <div id="mini-keyboard" class="relative h-14 w-full sm:w-[540px] flex select-none">
-        <!-- Keys generated by JS -->
-      </div>
-
-      <!-- Sustain Pedal Hold Button -->
-      <div class="flex items-center gap-2">
-        <button id="btn-sustain-hold" class="px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-panel border border-borderMetal text-slate-300 hover:border-amberGlow transition">
-          SUSTAIN (CC 64): OFF
-        </button>
-      </div>
-
+  <!-- TROPHIES MODAL -->
+  <div class="modal-backdrop" id="trophies-modal">
+    <div class="modal-box">
+      <h3 style="font-size:1.35rem; font-weight:900;">🏆 Trophy Showcase</h3>
+      <div class="trophy-grid" id="trophy-grid"></div>
+      <button class="btn btn-primary" id="trophies-close-btn" style="width:100%;">Close</button>
     </div>
-  </footer>
+  </div>
 
-  <!-- ======================================================================= -->
-  <!-- APPLICATION LOGIC (WEB MIDI DIN ENGINE + UI + PATCH LIBRARIAN)          -->
-  <!-- ======================================================================= -->
+  <!-- LEVEL UP MODAL -->
+  <div class="modal-backdrop" id="levelup-modal">
+    <div class="modal-box" style="border-color:#fbbf24;">
+      <div style="display:inline-block; background:linear-gradient(135deg,#fbbf24,#f97316); color:#fff; font-weight:900; font-size:0.75rem; padding:4px 12px; border-radius:999px;">★ LEVEL UP! ★</div>
+      <div style="font-size:3.5rem; margin:8px 0;">🎉</div>
+      <h2 style="font-size:1.9rem; font-weight:900;" id="lu-title">Level 2!</h2>
+      <p style="font-size:0.9rem; font-weight:700; color:var(--text-muted); margin:6px 0 14px;">
+        New Rank: <strong id="lu-rank" style="color:var(--sakura);">Kana Explorer</strong>
+      </p>
+      <button class="btn btn-amber" id="lu-close-btn" style="width:100%;">YATTA! Keep Going 🚀</button>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRM MODAL (Never use confirm()!) -->
+  <div class="modal-backdrop" id="reset-modal">
+    <div class="modal-box">
+      <h3 style="font-size:1.25rem; font-weight:900; color:#dc2626;">Reset all progress?</h3>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin:10px 0 18px;">
+        This will clear your XP, level, streak, mastered kana/vocab, trophies, and custom flashcards.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn btn-ghost" id="reset-cancel-btn">Cancel</button>
+        <button class="btn btn-danger" id="reset-confirm-btn">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    /**
-     * MODAL COBALT8 / COBALT8M COMPLETE MIDI CC SPECIFICATION
-     * Strictly mapped to every parameter in the user's CC reference PDF.
-     */
-    const COBALT8_PARAMS = [
-      // 1. Oscillators & Voice
-      { cc: 62, name: 'Osc1 Algo', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
-      { cc: 16, name: 'Osc1 Param A', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
-      { cc: 19, name: 'Osc1 Param B', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
-      { cc: 14, name: 'Osc1 Tune', group: 'osc1-tune', default: 64, color: 'cyan', bipolar: true },
-      { cc: 15, name: 'Osc1 Fine', group: 'osc1-tune', default: 64, color: 'cyan', bipolar: true },
+    /* =========================================================================
+       1. DATA: KANA, VOCAB STARTER DECK, RANKS, TROPHIES
+    ========================================================================= */
+    const STORAGE_KEY = 'sakura_nihongo_quest_v1';
 
-      { cc: 63, name: 'Osc2 Algo', group: 'osc2', default: 0, color: 'amber', bipolar: false },
-      { cc: 17, name: 'Osc2 Param A', group: 'osc2', default: 0, color: 'amber', bipolar: false },
-      { cc: 20, name: 'Osc2 Param B', group: 'osc2', default: 0, color: 'amber', bipolar: false },
-      { cc: 30, name: 'Osc2 Tune', group: 'osc2-tune', default: 64, color: 'amber', bipolar: true },
-      { cc: 31, name: 'Osc2 Fine', group: 'osc2-tune', default: 64, color: 'amber', bipolar: true },
-
-      { cc: 18, name: 'Osc Mix', group: 'voice-top', default: 64, color: 'cyan', bipolar: true },
-      { cc: 9,  name: 'Voice Mode', group: 'voice-top', default: 0, color: 'amber', bipolar: false },
-      { cc: 5,  name: 'Glide', group: 'voice-top', default: 64, color: 'cyan', bipolar: true },
-      { cc: 40, name: 'Octave', group: 'voice-bottom', default: 64, color: 'cyan', bipolar: true },
-      { cc: 75, name: 'Transpose', group: 'voice-bottom', default: 64, color: 'cyan', bipolar: true },
-      { cc: 96, name: 'Chord Mode', group: 'voice-bottom', default: 0, color: 'amber', bipolar: false },
-
-      // 2. Filter
-      { cc: 34, name: 'Cutoff', group: 'filter', default: 100, color: 'cyan', bipolar: false },
-      { cc: 35, name: 'Resonance', group: 'filter', default: 15, color: 'amber', bipolar: false },
-      { cc: 33, name: 'Morph', group: 'filter', default: 0, color: 'cyan', bipolar: false },
-      { cc: 42, name: 'Filter Type', group: 'filter', default: 0, color: 'amber', bipolar: false },
-
-      // 3. Envelopes (FEG, AEG, MEG & Global)
-      { cc: 22, name: 'FEG Attack', group: 'feg', default: 5, color: 'cyan', bipolar: false },
-      { cc: 23, name: 'FEG Decay', group: 'feg', default: 45, color: 'cyan', bipolar: false },
-      { cc: 24, name: 'FEG Sustain', group: 'feg', default: 60, color: 'cyan', bipolar: false },
-      { cc: 25, name: 'FEG Release', group: 'feg', default: 35, color: 'cyan', bipolar: false },
-      { cc: 32, name: 'FEG Amount', group: 'feg', default: 85, color: 'amber', bipolar: true },
-      { cc: 81, name: 'FEG Type', group: 'feg', default: 0, color: 'cyan', bipolar: false },
-
-      { cc: 26, name: 'AEG Attack', group: 'aeg', default: 2, color: 'amber', bipolar: false },
-      { cc: 27, name: 'AEG Decay', group: 'aeg', default: 50, color: 'amber', bipolar: false },
-      { cc: 28, name: 'AEG Sustain', group: 'aeg', default: 100, color: 'amber', bipolar: false },
-      { cc: 29, name: 'AEG Release', group: 'aeg', default: 30, color: 'amber', bipolar: false },
-      { cc: 51, name: 'AEG Depth', group: 'aeg', default: 127, color: 'cyan', bipolar: false },
-      { cc: 80, name: 'AEG Type', group: 'aeg', default: 0, color: 'amber', bipolar: false },
-
-      { cc: 43, name: 'MEG Attack', group: 'meg', default: 10, color: 'violet', bipolar: false },
-      { cc: 44, name: 'MEG Decay', group: 'meg', default: 50, color: 'violet', bipolar: false },
-      { cc: 45, name: 'MEG Sustain', group: 'meg', default: 64, color: 'violet', bipolar: false },
-      { cc: 46, name: 'MEG Release', group: 'meg', default: 40, color: 'violet', bipolar: false },
-      { cc: 49, name: 'MEG Depth', group: 'meg', default: 64, color: 'amber', bipolar: true },
-      { cc: 82, name: 'MEG Type', group: 'meg', default: 0, color: 'violet', bipolar: false },
-
-      { cc: 84, name: 'All Attack', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
-      { cc: 85, name: 'All Decay', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
-      { cc: 86, name: 'All Sustain', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
-      { cc: 87, name: 'All Release', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
-
-      // 4. LFOs (1, 2 & 3)
-      { cc: 36, name: 'LFO1 Rate', group: 'lfo1', default: 45, color: 'cyan', bipolar: false },
-      { cc: 37, name: 'LFO1 Depth', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
-      { cc: 39, name: 'LFO1 Shape', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
-      { cc: 52, name: 'LFO1 Sync', group: 'lfo1', default: 0, color: 'amber', bipolar: false },
-      { cc: 56, name: 'LFO1 Mode', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
-
-      { cc: 47, name: 'LFO2 Rate', group: 'lfo2', default: 55, color: 'amber', bipolar: false },
-      { cc: 48, name: 'LFO2 Depth', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
-      { cc: 50, name: 'LFO2 Shape', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
-      { cc: 54, name: 'LFO2 Sync', group: 'lfo2', default: 0, color: 'cyan', bipolar: false },
-      { cc: 57, name: 'LFO2 Mode', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
-
-      { cc: 3,  name: 'LFO3 Rate', group: 'lfo3', default: 60, color: 'violet', bipolar: false },
-      { cc: 13, name: 'LFO3 Depth', group: 'lfo3', default: 0, color: 'violet', bipolar: false },
-      { cc: 21, name: 'LFO3 Shape', group: 'lfo3', default: 0, color: 'violet', bipolar: false },
-
-      // 5. FX & Audio / Gain
-      { cc: 73,  name: 'FX Amount', group: 'fx-audio', default: 40, color: 'cyan', bipolar: false },
-      { cc: 41,  name: 'Delay Mode', group: 'fx-audio', default: 0, color: 'amber', bipolar: false },
-      { cc: 55,  name: 'Delay Sync', group: 'fx-audio', default: 0, color: 'amber', bipolar: false },
-      { cc: 83,  name: 'Audio In', group: 'fx-audio', default: 0, color: 'cyan', bipolar: false },
-      { cc: 119, name: 'Patch Gain', group: 'fx-audio', default: 64, color: 'amber', bipolar: false },
-      { cc: 7,   name: 'Main Volume', group: 'fx-audio', default: 110, color: 'cyan', bipolar: false },
-
-      // 6. Arpeggiator & Sequencer
-      { cc: 58, name: 'Arp Status', group: 'arp', default: 0, color: 'cyan', bipolar: false },
-      { cc: 53, name: 'Arp Gate', group: 'arp', default: 64, color: 'cyan', bipolar: false },
-      { cc: 59, name: 'Arp Octave', group: 'arp', default: 0, color: 'amber', bipolar: false },
-      { cc: 60, name: 'Arp Dir', group: 'arp', default: 0, color: 'amber', bipolar: false },
-      { cc: 61, name: 'Arp Div', group: 'arp', default: 64, color: 'cyan', bipolar: false },
-      { cc: 78, name: 'Swing', group: 'arp', default: 64, color: 'amber', bipolar: true },
-
-      { cc: 67, name: 'Seq Length', group: 'seq', default: 127, color: 'amber', bipolar: false },
-      { cc: 79, name: 'Seq Quantise', group: 'seq', default: 0, color: 'cyan', bipolar: false },
-      { cc: 68, name: 'Seq Mute', group: 'seq', default: 0, color: 'amber', bipolar: false },
-      { cc: 70, name: 'Seq Hold', group: 'seq', default: 0, color: 'cyan', bipolar: false },
-      { cc: 71, name: 'Seq Loop', group: 'seq', default: 0, color: 'cyan', bipolar: false },
-      { cc: 72, name: 'Seq Record', group: 'seq', default: 0, color: 'amber', bipolar: false },
-      { cc: 69, name: 'Seq Clear', group: 'seq', default: 0, color: 'amber', bipolar: false },
-
-      // 8. Performance Knobs
-      { cc: 0,  name: 'Bank Change', group: 'perf-knobs', default: 0, color: 'cyan', bipolar: false },
-      { cc: 11, name: 'Expr Pedal', group: 'perf-knobs', default: 0, color: 'amber', bipolar: false },
-      { cc: 64, name: 'Sustain', group: 'perf-knobs', default: 0, color: 'cyan', bipolar: false },
+    const HIRAGANA = [
+      { ch: 'あ', ro: 'a', st: '3 strokes: horizontal, curved down, loop around.', mn: 'Looks like an apple with a leaf.' },
+      { ch: 'い', ro: 'i', st: '2 strokes: left hook down, shorter right stroke.', mn: 'Two eels swimming side by side.' },
+      { ch: 'う', ro: 'u', st: '2 strokes: top dash, big curved hook.', mn: 'Looks like a sideways "U".' },
+      { ch: 'え', ro: 'e', st: '2 strokes: top dash, Z-like swoop.', mn: 'An exotic bird running fast.' },
+      { ch: 'お', ro: 'o', st: '3 strokes: dash, loop down, small dot on right.', mn: 'A golfer swinging around a ball.' },
+      { ch: 'か', ro: 'ka', st: '3 strokes: hook, diagonal cut, side tick.', mn: 'A sharp blade cutting a stick.' },
+      { ch: 'き', ro: 'ki', st: '4 strokes: two bars, diagonal, curved base.', mn: 'Looks just like an old skeleton key.' },
+      { ch: 'く', ro: 'ku', st: '1 stroke: sharp angle pointing left.', mn: 'A cuckoo bird beak.' },
+      { ch: 'け', ro: 'ke', st: '3 strokes: left line, cross bar, curved right.', mn: 'A wooden keg standing upright.' },
+      { ch: 'こ', ro: 'ko', st: '2 strokes: top curved line, bottom curved line.', mn: 'Two koi fish swimming.' },
+      { ch: 'さ', ro: 'sa', st: '3 strokes: bar, diagonal, curved bottom.', mn: 'A friendly smile with a hat.' },
+      { ch: 'し', ro: 'shi', st: '1 stroke: straight down then curve right.', mn: 'A hook for catching a "shi"-mp.' },
+      { ch: 'す', ro: 'su', st: '2 strokes: top bar, vertical loop down.', mn: 'A gymnast doing a loop-de-loop.' },
+      { ch: 'せ', ro: 'se', st: '3 strokes: horizontal, right tick, L-curve.', mn: 'Saying something from a mouth.' },
+      { ch: 'そ', ro: 'so', st: '1 stroke: zig-zag top into a smooth C.', mn: 'A needle sewing a zigzag stitch.' },
+      { ch: 'た', ro: 'ta', st: '4 strokes: cross bar, vertical, two small curves.', mn: 'Looks literally like the letters "ta".' },
+      { ch: 'ち', ro: 'chi', st: '2 strokes: top bar, down into a wide curve.', mn: 'Looks like the number 5 (cheer!).' },
+      { ch: 'つ', ro: 'tsu', st: '1 stroke: sweeping arc to the right.', mn: 'A giant tsunami wave.' },
+      { ch: 'て', ro: 'te', st: '1 stroke: flat top then swoop into a C.', mn: 'A dog tail wagging.' },
+      { ch: 'と', ro: 'to', st: '2 strokes: short diagonal, curved loop.', mn: 'A toe with a little thorn in it.' },
+      { ch: 'な', ro: 'na', st: '4 strokes: cross, tick, curved loop.', mn: 'A nun praying with a cross.' },
+      { ch: 'に', ro: 'ni', st: '3 strokes: left line, two small curves.', mn: 'A knee seen from the side.' },
+      { ch: 'ぬ', ro: 'nu', st: '2 strokes: diagonal, big looping swirl.', mn: 'Tangled noodles on chopsticks.' },
+      { ch: 'ね', ro: 'ne', st: '2 strokes: vertical line, zig-zag loop.', mn: 'A cat (neko) curling its tail.' },
+      { ch: 'の', ro: 'no', st: '1 stroke: smooth spiral circle.', mn: 'Looks like a "No" sign.' }
     ];
 
-    // 7. Modulation Matrix Slots (1-8)
-    const MOD_MATRIX_SLOTS = [
-      { slot: 1, srcCC: 100, dstCC: 108, depCC: 88 },
-      { slot: 2, srcCC: 101, dstCC: 109, depCC: 89 },
-      { slot: 3, srcCC: 102, dstCC: 110, depCC: 90 },
-      { slot: 4, srcCC: 103, dstCC: 111, depCC: 91 },
-      { slot: 5, srcCC: 104, dstCC: 112, depCC: 92 },
-      { slot: 6, srcCC: 105, dstCC: 113, depCC: 93 },
-      { slot: 7, srcCC: 106, dstCC: 114, depCC: 94 },
-      { slot: 8, srcCC: 107, dstCC: 115, depCC: 95 },
+    const KATAKANA = [
+      { ch: 'ア', ro: 'a', st: '2 strokes: top hook right, curved drop.', mn: 'Looks like a capital axe or "A".' },
+      { ch: 'イ', ro: 'i', st: '2 strokes: slanted stroke, vertical down.', mn: 'An easel standing up.' },
+      { ch: 'ウ', ro: 'u', st: '3 strokes: top tick, left line, angled box.', mn: 'Angular version of Hiragana う.' },
+      { ch: 'エ', ro: 'e', st: '3 strokes: top bar, center post, bottom bar.', mn: 'Looks like an elevator girder / "I".' },
+      { ch: 'オ', ro: 'o', st: '3 strokes: cross, curved diagonal.', mn: 'An opera singer waving.' },
+      { ch: 'カ', ro: 'ka', st: '2 strokes: sharp hook, diagonal cut.', mn: 'Sharper version of Hiragana か.' },
+      { ch: 'キ', ro: 'ki', st: '3 strokes: two bars, slanted line.', mn: 'A simplified key.' },
+      { ch: 'ク', ro: 'ku', st: '2 strokes: short slant, curved tail.', mn: 'A chef hat in profile.' },
+      { ch: 'ケ', ro: 'ke', st: '3 strokes: slanted left, bar, curved drop.', mn: 'Looks like a tilted "K".' },
+      { ch: 'コ', ro: 'ko', st: '2 strokes: top-right corner, bottom bar.', mn: 'Two corners of a box.' },
+      { ch: 'サ', ro: 'sa', st: '3 strokes: cross bar, left tick, curved right.', mn: 'A wooden fence in the sand.' },
+      { ch: 'シ', ro: 'shi', st: '3 strokes: two horizontal ticks, upward sweep.', mn: 'A winking smiley face (she!).' },
+      { ch: 'ス', ro: 'su', st: '2 strokes: hook down-left, kicking leg right.', mn: 'A skier zooming down a slope.' },
+      { ch: 'セ', ro: 'se', st: '2 strokes: angled hook, L-curve.', mn: 'Sharp version of Hiragana せ.' },
+      { ch: 'ソ', ro: 'so', st: '2 strokes: top tick, steep drop left.', mn: 'One needle dropping down.' }
     ];
 
-    // Global State
-    const state = {
-      midiAccess: null,
-      midiOut: null,
-      midiIn: null,
-      channel: 0, // 0-indexed (0 = Channel 1)
-      ccValues: {},
-      knobElements: {}, // Map CC -> { arc, pointer, valText, defaultVal, color, bipolar }
-      activeEG: 'FEG',
-      baseOctave: 48, // C3
-      sustainOn: false,
-      savedPatches: {}
+    const STARTER_VOCAB = [
+      { id: 'v1', jp: 'こんにちは', furi: 'こんにちは', ro: 'Konnichiwa', en: 'Hello / Good afternoon', cat: 'Greetings' },
+      { id: 'v2', jp: 'ありがとう', furi: 'ありがとう', ro: 'Arigatou', en: 'Thank you', cat: 'Greetings' },
+      { id: 'v3', jp: 'おはよう', furi: 'おはよう', ro: 'Ohayou', en: 'Good morning', cat: 'Greetings' },
+      { id: 'v4', jp: 'じゃあね', furi: 'じゃあね', ro: 'Jaa ne', en: 'See ya!', cat: 'Greetings' },
+      { id: 'v5', jp: '水', furi: 'みず', ro: 'Mizu', en: 'Water', cat: 'Daily Life' },
+      { id: 'v6', jp: '毎日', furi: 'まいにち', ro: 'Mainichi', en: 'Every day', cat: 'Daily Life' },
+      { id: 'v7', jp: '勉強', furi: 'べんきょう', ro: 'Benkyou', en: 'Study', cat: 'Daily Life' },
+      { id: 'v8', jp: 'すごい！', furi: 'すごい！', ro: 'Sugoi!', en: 'Amazing! / Awesome!', cat: 'Anime & Fun' },
+      { id: 'v9', jp: '頑張って', furi: 'がんばって', ro: 'Ganbatte', en: 'Do your best!', cat: 'Anime & Fun' },
+      { id: 'v10', jp: '可愛い', furi: 'かわいい', ro: 'Kawaii', en: 'Cute', cat: 'Anime & Fun' },
+      { id: 'v11', jp: '美味しい', furi: 'おいしい', ro: 'Oishii', en: 'Delicious', cat: 'Travel & Food' },
+      { id: 'v12', jp: '駅', furi: 'えき', ro: 'Eki', en: 'Train station', cat: 'Travel & Food' }
+    ];
+
+    const RANKS = [
+      { level: 1, title: 'Kana Sprout' },
+      { level: 2, title: 'Kana Explorer' },
+      { level: 4, title: 'Sakura Scholar' },
+      { level: 7, title: 'Shibuya Polyglot' },
+      { level: 10, title: 'Nihongo Sensei' }
+    ];
+
+    const TROPHIES = [
+      { id: 'first_xp', icon: '🌟', name: 'First Spark', desc: 'Earn your first XP' },
+      { id: 'kana_5', icon: 'あ', name: 'Kana Learner', desc: 'Master 5 kana characters' },
+      { id: 'vocab_5', icon: '🃏', name: 'Word Collector', desc: 'Master 5 vocab cards' },
+      { id: 'boss_slayer', icon: '⚔️', name: 'Slime Slayer', desc: 'Defeat the Kanji Slime boss' },
+      { id: 'combo_3', icon: '🔥', name: 'Combo Hero', desc: 'Reach a 3x quiz combo' },
+      { id: 'level_3', icon: '👑', name: 'Rising Star', desc: 'Reach Level 3' }
+    ];
+
+    const POPUPS = ['SUGOI!', 'PERFECT!', 'YATTA!', 'SUBARASHII!', 'NICE!'];
+
+    /* =========================================================================
+       2. STATE & PERSISTENCE
+    ========================================================================= */
+    let state = {
+      xp: 0,
+      level: 1,
+      streak: 0,
+      lastActiveDate: null,
+      soundOn: true,
+      masteredKana: [],
+      masteredVocab: [],
+      customVocab: [],
+      trophies: []
     };
 
-    // Initialize default CC values
-    COBALT8_PARAMS.forEach(p => { state.ccValues[p.cc] = p.default; });
-    MOD_MATRIX_SLOTS.forEach(s => {
-      state.ccValues[s.srcCC] = 0;
-      state.ccValues[s.dstCC] = 0;
-      state.ccValues[s.depCC] = 64; // Bipolar center
-    });
-    // Joystick & Perf defaults
-    [1, 116, 117, 118].forEach(cc => { state.ccValues[cc] = 0; });
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
 
-    // =========================================================================
-    // WEB MIDI ENGINE (5-PIN DIN OPTIMIZED)
-    // =========================================================================
-    async function initWebMIDI() {
-      if (!navigator.requestMIDIAccess) {
-        showToast('Web MIDI API not supported in this browser. Use Chrome, Edge, or Opera.', 'error');
-        updateMonitor('WEB MIDI UNSUPPORTED');
-        return;
-      }
+    function loadState() {
       try {
-        state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
-        populateMIDIPorts();
-        state.midiAccess.onstatechange = () => populateMIDIPorts();
-        showToast('Web MIDI Ready. Select your 5-pin DIN interface.', 'success');
-      } catch (err) {
-        console.error('MIDI Access Error:', err);
-        showToast('MIDI permission denied or blocked.', 'error');
-      }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
     }
 
-    function populateMIDIPorts() {
-      const outSelect = document.getElementById('midi-out-select');
-      const inSelect = document.getElementById('midi-in-select');
-      const prevOut = outSelect.value;
-      const prevIn = inSelect.value;
-
-      outSelect.innerHTML = '<option value="">-- Select MIDI Out --</option>';
-      inSelect.innerHTML = '<option value="">-- None (1-Way DIN) --</option>';
-
-      state.midiAccess.outputs.forEach((port) => {
-        const opt = document.createElement('option');
-        opt.value = port.id;
-        opt.textContent = port.name;
-        outSelect.appendChild(opt);
-      });
-
-      state.midiAccess.inputs.forEach((port) => {
-        const opt = document.createElement('option');
-        opt.value = port.id;
-        opt.textContent = port.name;
-        inSelect.appendChild(opt);
-      });
-
-      // Restore previous selection or auto-select first available output
-      if (prevOut && state.midiAccess.outputs.has(prevOut)) {
-        outSelect.value = prevOut;
-      } else if (state.midiAccess.outputs.size > 0) {
-        const firstOut = state.midiAccess.outputs.values().next().value;
-        outSelect.value = firstOut.id;
-      }
-      selectMIDIOut(outSelect.value);
-
-      if (prevIn && state.midiAccess.inputs.has(prevIn)) {
-        inSelect.value = prevIn;
-        selectMIDIIn(prevIn);
-      }
-    }
-
-    function selectMIDIOut(portId) {
-      state.midiOut = portId ? state.midiAccess.outputs.get(portId) : null;
-      if (state.midiOut) {
-        updateMonitor(`OUT: ${state.midiOut.name}`);
-      }
-    }
-
-    function selectMIDIIn(portId) {
-      if (state.midiIn) {
-        state.midiIn.onmidimessage = null;
-      }
-      state.midiIn = portId ? state.midiAccess.inputs.get(portId) : null;
-      if (state.midiIn) {
-        state.midiIn.onmidimessage = handleIncomingMIDI;
-        showToast(`2-Way Sync enabled on ${state.midiIn.name}`, 'info');
-      }
-    }
-
-    function sendCC(cc, value, updateUI = false) {
-      const clamped = Math.max(0, Math.min(127, Math.round(value)));
-      state.ccValues[cc] = clamped;
-
-      if (updateUI) {
-        updateKnobVisual(cc, clamped);
-      }
-      updateVisualizersForCC(cc);
-
-      // Transmit over Web MIDI Out
-      if (state.midiOut) {
-        const status = 0xB0 | (state.channel & 0x0F);
-        state.midiOut.send([status, cc & 0x7F, clamped]);
-        blinkLED('led-tx', 'led-cyan');
-        updateMonitor(`TX CH${state.channel + 1} // CC ${cc} → ${clamped}`);
-      }
-    }
-
-    function sendNoteOn(note, velocity = 100) {
-      if (!state.midiOut) return;
-      const status = 0x90 | (state.channel & 0x0F);
-      state.midiOut.send([status, note & 0x7F, velocity & 0x7F]);
-      blinkLED('led-tx', 'led-cyan');
-      updateMonitor(`TX NOTE ON // #${note} VEL ${velocity}`);
-    }
-
-    function sendNoteOff(note) {
-      if (!state.midiOut) return;
-      const status = 0x80 | (state.channel & 0x0F);
-      state.midiOut.send([status, note & 0x7F, 0]);
-      blinkLED('led-tx', 'led-cyan');
-    }
-
-    function handleIncomingMIDI(event) {
-      const [status, data1, data2] = event.data;
-      const msgType = status & 0xF0;
-      const msgCh = status & 0x0F;
-
-      if (msgCh !== state.channel) return;
-
-      if (msgType === 0xB0) {
-        // Incoming CC from COBALT8M DIN Out
-        blinkLED('led-rx', 'led-amber');
-        state.ccValues[data1] = data2;
-        updateKnobVisual(data1, data2);
-        updateVisualizersForCC(data1);
-        updateMonitor(`RX CH${msgCh + 1} // CC ${data1} ← ${data2}`);
-      }
-    }
-
-    function blinkLED(id, activeClass) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove('led-off');
-      el.classList.add(activeClass);
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => {
-        el.classList.remove(activeClass);
-        el.classList.add('led-off');
-      }, 90);
-    }
-
-    function updateMonitor(text) {
-      const el = document.getElementById('midi-monitor-text');
-      if (el) el.textContent = text;
-    }
-
-    // =========================================================================
-    // ROTARY KNOB COMPONENT BUILDER (SVG + DRAG + WHEEL + DOUBLE-CLICK)
-    // =========================================================================
-    function createKnobElement({ cc, name, defaultVal, color = 'cyan', bipolar = false, size = 50 }) {
-      const wrapper = document.createElement('div');
-      wrapper.className = 'knob-control flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-white/[0.02] transition w-full max-w-[76px]';
-      wrapper.title = `${name} (MIDI CC ${cc}) — Drag vertically, scroll wheel, or double-click to reset`;
-
-      const strokeColor = color === 'amber' ? '#ff9100' : color === 'violet' ? '#b388ff' : '#00e5ff';
-
-      wrapper.innerHTML = `
-        <div class="flex items-center justify-between w-full px-0.5">
-          <span class="text-[9px] font-mono text-slate-500">CC${cc}</span>
-          <span class="knob-val text-[10px] font-mono font-bold text-slate-200">${defaultVal}</span>
-        </div>
-        <div class="relative flex items-center justify-center" style="width:${size}px;height:${size}px;">
-          <svg viewBox="0 0 60 60" class="w-full h-full overflow-visible">
-            <!-- Background Track Arc -->
-            <path d="M 13.5 46.5 A 23 23 0 1 1 46.5 46.5" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" />
-            <!-- Active Value Arc -->
-            <path class="knob-arc" d="" fill="none" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round" />
-            <!-- Hardware Cap -->
-            <circle class="knob-cap" cx="30" cy="30" r="17" fill="#131822" stroke="#334155" stroke-width="1.5" />
-            <!-- Indicator Line -->
-            <line class="knob-pointer" x1="30" y1="30" x2="30" y2="15" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" />
-          </svg>
-        </div>
-        <span class="text-[10px] font-medium text-slate-300 text-center leading-tight truncate w-full">${name}</span>
-      `;
-
-      const arc = wrapper.querySelector('.knob-arc');
-      const pointer = wrapper.querySelector('.knob-pointer');
-      const valText = wrapper.querySelector('.knob-val');
-
-      state.knobElements[cc] = { arc, pointer, valText, defaultVal, color, bipolar };
-      updateKnobVisual(cc, state.ccValues[cc] ?? defaultVal);
-
-      // Drag Logic (Mouse + Touch)
-      let startY = 0;
-      let startVal = 0;
-
-      const onPointerMove = (e) => {
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const deltaY = startY - clientY;
-        const sensitivity = e.shiftKey ? 0.25 : 0.75;
-        const newVal = Math.max(0, Math.min(127, Math.round(startVal + deltaY * sensitivity)));
-        if (newVal !== state.ccValues[cc]) {
-          sendCC(cc, newVal, true);
-        }
-      };
-
-      const onPointerUp = () => {
-        window.removeEventListener('mousemove', onPointerMove);
-        window.removeEventListener('mouseup', onPointerUp);
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('touchend', onPointerUp);
-      };
-
-      const onPointerDown = (e) => {
-        e.preventDefault();
-        startY = e.touches ? e.touches[0].clientY : e.clientY;
-        startVal = state.ccValues[cc] ?? defaultVal;
-        window.addEventListener('mousemove', onPointerMove);
-        window.addEventListener('mouseup', onPointerUp);
-        window.addEventListener('touchmove', onPointerMove, { passive: false });
-        window.addEventListener('touchend', onPointerUp);
-      };
-
-      wrapper.addEventListener('mousedown', onPointerDown);
-      wrapper.addEventListener('touchstart', onPointerDown, { passive: false });
-
-      // Mouse Wheel Support
-      wrapper.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        const step = e.deltaY < 0 ? 2 : -2;
-        const next = Math.max(0, Math.min(127, (state.ccValues[cc] ?? defaultVal) + step));
-        sendCC(cc, next, true);
-      }, { passive: false });
-
-      // Double-click to reset to default
-      wrapper.addEventListener('dblclick', () => {
-        sendCC(cc, defaultVal, true);
-      });
-
-      return wrapper;
-    }
-
-    function polarToCartesian(cx, cy, r, angleInDegrees) {
-      const rad = (angleInDegrees - 90) * Math.PI / 180.0;
-      return {
-        x: cx + (r * Math.cos(rad)),
-        y: cy + (r * Math.sin(rad))
-      };
-    }
-
-    function describeArc(cx, cy, r, startAngle, endAngle) {
-      if (Math.abs(endAngle - startAngle) < 0.5) return '';
-      const sweep = endAngle > startAngle ? 1 : 0;
-      const start = polarToCartesian(cx, cy, r, startAngle);
-      const end = polarToCartesian(cx, cy, r, endAngle);
-      const largeArcFlag = Math.abs(endAngle - startAngle) <= 180 ? '0' : '1';
-      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} ${sweep} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
-    }
-
-    function updateKnobVisual(cc, val) {
-      const item = state.knobElements[cc];
-      if (!item) return;
-
-      const norm = val / 127; // 0 to 1
-      const minAngle = -135;
-      const maxAngle = 135;
-      const currentAngle = minAngle + norm * (maxAngle - minAngle);
-
-      // Update pointer rotation
-      item.pointer.setAttribute('transform', `rotate(${currentAngle.toFixed(1)} 30 30)`);
-
-      // Update arc
-      if (item.bipolar) {
-        item.arc.setAttribute('d', describeArc(30, 30, 23, 0, currentAngle));
-        const signed = val - 64;
-        item.valText.textContent = signed > 0 ? `+${signed}` : `${signed}`;
+    function touchStreak() {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastActiveDate === today) return;
+      if (state.lastActiveDate) {
+        const prev = new Date(state.lastActiveDate + 'T00:00:00');
+        const curr = new Date(today + 'T00:00:00');
+        const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+        state.streak = diff === 1 ? state.streak + 1 : 1;
       } else {
-        item.arc.setAttribute('d', describeArc(30, 30, 23, minAngle, currentAngle));
-        item.valText.textContent = val;
+        state.streak = 1;
       }
+      state.lastActiveDate = today;
     }
 
-    // =========================================================================
-    // LIVE SVG VISUALIZERS (FILTER & ENVELOPES)
-    // =========================================================================
-    function updateVisualizersForCC(cc) {
-      // Filter CCs: 33 Morph, 34 Cutoff, 35 Resonance, 42 Type
-      if ([33, 34, 35, 42].includes(cc)) {
-        renderFilterVisualizer();
-      }
-      // FEG CCs
-      if ([22, 23, 24, 25].includes(cc)) {
-        state.activeEG = 'FEG';
-        renderEGVisualizer();
-      }
-      // AEG CCs
-      if ([26, 27, 28, 29].includes(cc)) {
-        state.activeEG = 'AEG';
-        renderEGVisualizer();
-      }
-      // MEG CCs
-      if ([43, 44, 45, 46].includes(cc)) {
-        state.activeEG = 'MEG';
-        renderEGVisualizer();
-      }
+    function getAllVocab() {
+      return [...STARTER_VOCAB, ...state.customVocab];
     }
 
-    function renderFilterVisualizer() {
-      const cutoff = state.ccValues[34] ?? 100;
-      const res = state.ccValues[35] ?? 15;
-      const morph = state.ccValues[33] ?? 0;
-
-      const cx = 20 + (cutoff / 127) * 210;
-      const peakY = Math.max(6, 42 - (res / 127) * 36);
-      const morphRatio = morph / 127; // 0 = LP, 0.5 = BP, 1 = HP
-
-      const leftFloor = 42 + morphRatio * 34; // Drops down as morph moves toward HP
-      const rightFloor = 76 - morphRatio * 34; // Rises up as morph moves toward HP
-
-      const d = `M 0 ${leftFloor.toFixed(1)} L ${Math.max(5, cx - 18).toFixed(1)} ${leftFloor.toFixed(1)} Q ${cx.toFixed(1)} ${peakY.toFixed(1)} ${Math.min(255, cx + 18).toFixed(1)} ${rightFloor.toFixed(1)} L 260 ${rightFloor.toFixed(1)}`;
-      const fillD = `${d} L 260 80 L 0 80 Z`;
-
-      document.getElementById('filter-curve').setAttribute('d', d);
-      document.getElementById('filter-fill').setAttribute('d', fillD);
-
-      const modeLabel = morph < 35 ? 'LOWPASS' : morph < 92 ? 'BANDPASS / NOTCH' : 'HIGHPASS';
-      document.getElementById('filter-mode-readout').textContent = `${modeLabel} (${morph})`;
+    function xpNeeded(lvl) { return 100 + (lvl - 1) * 50; }
+    function getRank(lvl) {
+      let r = RANKS[0].title;
+      for (const item of RANKS) if (lvl >= item.level) r = item.title;
+      return r;
     }
 
-    function renderEGVisualizer() {
-      const labelEl = document.getElementById('active-eg-label');
-      const curveEl = document.getElementById('eg-curve');
-      if (!labelEl || !curveEl) return;
-
-      let a, d, s, r, color;
-      if (state.activeEG === 'AEG') {
-        a = state.ccValues[26]; d = state.ccValues[27]; s = state.ccValues[28]; r = state.ccValues[29];
-        color = '#ff9100';
-      } else if (state.activeEG === 'MEG') {
-        a = state.ccValues[43]; d = state.ccValues[44]; s = state.ccValues[45]; r = state.ccValues[46];
-        color = '#b388ff';
-      } else {
-        a = state.ccValues[22]; d = state.ccValues[23]; s = state.ccValues[24]; r = state.ccValues[25];
-        color = '#00e5ff';
+    /* =========================================================================
+       3. AUDIO (Web Audio API chimes & Web Speech API ja-JP)
+    ========================================================================= */
+    let audioCtx = null;
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
       }
-
-      labelEl.textContent = state.activeEG;
-      labelEl.style.color = color;
-      curveEl.setAttribute('stroke', color);
-
-      const xA = 4 + (a / 127) * 42;
-      const xD = xA + 6 + (d / 127) * 42;
-      const yS = 28 - (s / 127) * 24;
-      const xS = xD + 22;
-      const xR = Math.min(156, xS + 6 + (r / 127) * 38);
-
-      curveEl.setAttribute('d', `M 4 28 L ${xA.toFixed(1)} 4 L ${xD.toFixed(1)} ${yS.toFixed(1)} L ${xS.toFixed(1)} ${yS.toFixed(1)} L ${xR.toFixed(1)} 28`);
+      return audioCtx;
     }
 
-    // =========================================================================
-    // BUILD ALL UI PANELS & CONTROLS
-    // =========================================================================
-    function buildAllControls() {
-      // Populate MIDI Channels 1-16
-      const chSelect = document.getElementById('midi-channel');
-      for (let i = 1; i <= 16; i++) {
-        const opt = document.createElement('option');
-        opt.value = i - 1;
-        opt.textContent = `${i}`;
-        chSelect.appendChild(opt);
-      }
-      chSelect.addEventListener('change', (e) => {
-        state.channel = parseInt(e.target.value, 10);
-        updateMonitor(`MIDI CHANNEL SET TO ${state.channel + 1}`);
-      });
-
-      // Populate Parameter Knobs into their respective containers
-      COBALT8_PARAMS.forEach((param) => {
-        const container = document.getElementById(`group-${param.group}`);
-        if (container) {
-          const knob = createKnobElement({
-            cc: param.cc,
-            name: param.name,
-            defaultVal: param.default,
-            color: param.color,
-            bipolar: param.bipolar,
-            size: param.group.startsWith('lfo') ? 44 : 48
-          });
-          container.appendChild(knob);
-        }
-      });
-
-      // Build 8-Slot Modulation Matrix
-      const modGrid = document.getElementById('mod-matrix-grid');
-      MOD_MATRIX_SLOTS.forEach((slot) => {
-        const card = document.createElement('div');
-        card.className = 'hw-subpanel p-3 space-y-2';
-        card.innerHTML = `
-          <div class="flex items-center justify-between border-b border-borderMetal/70 pb-1.5">
-            <span class="text-xs font-bold text-white">MOD SLOT ${slot.slot}</span>
-            <span class="text-[10px] font-mono text-slate-400">CC ${slot.srcCC}/${slot.dstCC}/${slot.depCC}</span>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5 place-items-center slot-knobs"></div>
-        `;
-        const knobHolder = card.querySelector('.slot-knobs');
-        knobHolder.appendChild(createKnobElement({ cc: slot.srcCC, name: 'Source', defaultVal: 0, color: 'cyan', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.dstCC, name: 'Dest', defaultVal: 0, color: 'amber', size: 44 }));
-        knobHolder.appendChild(createKnobElement({ cc: slot.depCC, name: 'Depth', defaultVal: 64, color: 'violet', bipolar: true, size: 44 }));
-        modGrid.appendChild(card);
-      });
-
-      // Hovering over an EG card switches the live envelope curve preview
-      document.querySelectorAll('[data-eg-preview]').forEach((el) => {
-        el.addEventListener('mouseenter', () => {
-          state.activeEG = el.getAttribute('data-eg-preview');
-          renderEGVisualizer();
+    function playChime() {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        [587.33, 880, 1174.66].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.08, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.05);
+          osc.stop(now + i * 0.05 + 0.25);
         });
-      });
-
-      renderFilterVisualizer();
-      renderEGVisualizer();
+      } catch (e) {}
     }
 
-    // =========================================================================
-    // VIRTUAL X/Y JOYSTICK & MINI AUDITION KEYBOARD
-    // =========================================================================
-    function initJoystick() {
-      const pad = document.getElementById('joystick-pad');
-      const puck = document.getElementById('joystick-puck');
-      const springCheckbox = document.getElementById('joystick-spring');
-      let dragging = false;
-
-      const updateJoystick = (clientX, clientY) => {
-        const rect = pad.getBoundingClientRect();
-        let nx = ((clientX - rect.left) / rect.width) * 2 - 1; // -1 to +1
-        let ny = -(((clientY - rect.top) / rect.height) * 2 - 1); // -1 to +1 (up is +1)
-
-        nx = Math.max(-1, Math.min(1, nx));
-        ny = Math.max(-1, Math.min(1, ny));
-
-        const px = ((nx + 1) / 2) * (rect.width - 28);
-        const py = ((-ny + 1) / 2) * (rect.height - 28);
-        puck.style.left = `${px}px`;
-        puck.style.top = `${py}px`;
-
-        // Map to COBALT8M Joystick CCs: X+ (116), X- (117), Y+ ModWheel (1), Y- (118)
-        const xPlus = nx > 0 ? Math.round(nx * 127) : 0;
-        const xMinus = nx < 0 ? Math.round(-nx * 127) : 0;
-        const yPlus = ny > 0 ? Math.round(ny * 127) : 0;
-        const yMinus = ny < 0 ? Math.round(-ny * 127) : 0;
-
-        if (xPlus !== state.ccValues[116]) sendCC(116, xPlus);
-        if (xMinus !== state.ccValues[117]) sendCC(117, xMinus);
-        if (yPlus !== state.ccValues[1]) sendCC(1, yPlus);
-        if (yMinus !== state.ccValues[118]) sendCC(118, yMinus);
-      };
-
-      const resetJoystick = () => {
-        const rect = pad.getBoundingClientRect();
-        puck.style.left = `${rect.width / 2 - 14}px`;
-        puck.style.top = `${rect.height / 2 - 14}px`;
-        sendCC(116, 0);
-        sendCC(117, 0);
-        sendCC(1, 0);
-        sendCC(118, 0);
-      };
-
-      pad.addEventListener('mousedown', (e) => {
-        dragging = true;
-        updateJoystick(e.clientX, e.clientY);
-      });
-      window.addEventListener('mousemove', (e) => {
-        if (dragging) updateJoystick(e.clientX, e.clientY);
-      });
-      window.addEventListener('mouseup', () => {
-        if (dragging) {
-          dragging = false;
-          if (springCheckbox.checked) resetJoystick();
-        }
-      });
-
-      pad.addEventListener('touchstart', (e) => {
-        e.preventDefault();
-        dragging = true;
-        updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: false });
-      pad.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        if (dragging) updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: false });
-      pad.addEventListener('touchend', () => {
-        dragging = false;
-        if (springCheckbox.checked) resetJoystick();
-      });
-    }
-
-    function initMiniKeyboard() {
-      const kbd = document.getElementById('mini-keyboard');
-      // 2 Octaves (24 semitones: C to B x2)
-      const notesPattern = [
-        { semi: 0, black: false }, { semi: 1, black: true },
-        { semi: 2, black: false }, { semi: 3, black: true },
-        { semi: 4, black: false },
-        { semi: 5, black: false }, { semi: 6, black: true },
-        { semi: 7, black: false }, { semi: 8, black: true },
-        { semi: 9, black: false }, { semi: 10, black: true },
-        { semi: 11, black: false },
-        { semi: 12, black: false }, { semi: 13, black: true },
-        { semi: 14, black: false }, { semi: 15, black: true },
-        { semi: 16, black: false },
-        { semi: 17, black: false }, { semi: 18, black: true },
-        { semi: 19, black: false }, { semi: 20, black: true },
-        { semi: 21, black: false }, { semi: 22, black: true },
-        { semi: 23, black: false }
-      ];
-
-      const whiteKeys = notesPattern.filter(n => !n.black);
-      const whiteWidthPct = 100 / whiteKeys.length;
-      let whiteIndex = 0;
-
-      notesPattern.forEach((n) => {
-        const key = document.createElement('div');
-        if (!n.black) {
-          key.className = 'piano-white h-full cursor-pointer';
-          key.style.width = `${whiteWidthPct}%`;
-          whiteIndex++;
-        } else {
-          key.className = 'piano-black h-[60%] absolute top-0 cursor-pointer';
-          key.style.width = `${whiteWidthPct * 0.62}%`;
-          key.style.left = `${(whiteIndex * whiteWidthPct) - (whiteWidthPct * 0.31)}%`;
-        }
-
-        const triggerOn = (e) => {
-          e.preventDefault();
-          const noteNum = state.baseOctave + n.semi;
-          const vel = parseInt(document.getElementById('kbd-velocity').value, 10);
-          key.classList.add('active');
-          sendNoteOn(noteNum, vel);
-        };
-        const triggerOff = () => {
-          if (!key.classList.contains('active')) return;
-          const noteNum = state.baseOctave + n.semi;
-          key.classList.remove('active');
-          sendNoteOff(noteNum);
-        };
-
-        key.addEventListener('mousedown', triggerOn);
-        key.addEventListener('mouseup', triggerOff);
-        key.addEventListener('mouseleave', triggerOff);
-        key.addEventListener('touchstart', triggerOn, { passive: false });
-        key.addEventListener('touchend', triggerOff);
-
-        kbd.appendChild(key);
-      });
-
-      // Octave Shift & Velocity Readout
-      const updateOctLabel = () => {
-        const oct = Math.floor(state.baseOctave / 12) - 1;
-        document.getElementById('kbd-octave-display').textContent = `C${oct}`;
-      };
-      document.getElementById('btn-oct-down').addEventListener('click', () => {
-        state.baseOctave = Math.max(12, state.baseOctave - 12);
-        updateOctLabel();
-      });
-      document.getElementById('btn-oct-up').addEventListener('click', () => {
-        state.baseOctave = Math.min(84, state.baseOctave + 12);
-        updateOctLabel();
-      });
-      document.getElementById('kbd-velocity').addEventListener('input', (e) => {
-        document.getElementById('kbd-vel-val').textContent = e.target.value;
-      });
-
-      // Sustain Toggle
-      const sustainBtn = document.getElementById('btn-sustain-hold');
-      sustainBtn.addEventListener('click', () => {
-        state.sustainOn = !state.sustainOn;
-        const val = state.sustainOn ? 127 : 0;
-        sendCC(64, val, true);
-        sustainBtn.textContent = `SUSTAIN (CC 64): ${state.sustainOn ? 'ON' : 'OFF'}`;
-        sustainBtn.classList.toggle('border-amberGlow', state.sustainOn);
-        sustainBtn.classList.toggle('text-amberGlow', state.sustainOn);
-      });
-    }
-
-    // =========================================================================
-    // PATCH MANAGEMENT, DIN-SAFE DUMP & ALIEN MUTATOR
-    // =========================================================================
-    async function sendFullPatchDump() {
-      if (!state.midiOut) {
-        showToast('Connect a MIDI Output port first to sync CCs.', 'error');
-        return;
-      }
-      const entries = Object.entries(state.ccValues);
-      showToast(`Syncing ${entries.length} CCs over 5-pin DIN...`, 'info');
-
-      for (const [ccStr, val] of entries) {
-        const cc = parseInt(ccStr, 10);
-        // Skip system reset / panic CCs during patch dump
-        if ([120, 121, 123, 124, 125].includes(cc)) continue;
-        sendCC(cc, val, false);
-        // 5ms pacing prevents 31.25 kbps 5-pin MIDI DIN buffer overflow
-        await new Promise(r => setTimeout(r, 5));
-      }
-      showToast('Full patch synced to COBALT8M!', 'success');
-    }
-
-    function alienMutate() {
-      // Randomizes core synthesis parameters while keeping Master Volume & Pitch safe
-      const synthCCs = [
-        62, 16, 19, 63, 17, 20, 18, 9, // Oscillators & Mix
-        34, 35, 33, 42,                // Filter
-        22, 23, 24, 25, 32,            // FEG
-        26, 27, 28, 29,                // AEG
-        43, 44, 45, 46, 49,            // MEG
-        36, 37, 39, 47, 48, 50, 3, 13, 21, // LFOs 1-3
-        73, 41                         // FX Amount & Delay Mode
-      ];
-
-      synthCCs.forEach((cc) => {
-        let val = Math.floor(Math.random() * 128);
-        // Keep AEG attack & sustain playable
-        if (cc === 26) val = Math.floor(Math.random() * 45);
-        if (cc === 28) val = 45 + Math.floor(Math.random() * 82);
-        if (cc === 34) val = 28 + Math.floor(Math.random() * 95);
-        state.ccValues[cc] = val;
-        updateKnobVisual(cc, val);
-      });
-
-      renderFilterVisualizer();
-      renderEGVisualizer();
-      sendFullPatchDump();
-      showToast('👽 Alien patch generated & transmitted!', 'success');
-    }
-
-    function initPatch() {
-      COBALT8_PARAMS.forEach(p => {
-        state.ccValues[p.cc] = p.default;
-        updateKnobVisual(p.cc, p.default);
-      });
-      MOD_MATRIX_SLOTS.forEach(s => {
-        state.ccValues[s.srcCC] = 0;
-        state.ccValues[s.dstCC] = 0;
-        state.ccValues[s.depCC] = 64;
-        updateKnobVisual(s.srcCC, 0);
-        updateKnobVisual(s.dstCC, 0);
-        updateKnobVisual(s.depCC, 64);
-      });
-      renderFilterVisualizer();
-      renderEGVisualizer();
-      sendFullPatchDump();
-    }
-
-    // LocalStorage & JSON Patch Import/Export
-    function loadSavedPatchesFromStorage() {
+    function playErrorTone() {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
       try {
-        const raw = localStorage.getItem('cobalt8m_web_patches');
-        state.savedPatches = raw ? JSON.parse(raw) : {};
-      } catch {
-        state.savedPatches = {};
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(160, now + 0.2);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      } catch (e) {}
+    }
+
+    function playLevelUpFanfare() {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.085);
+          gain.gain.setValueAtTime(0.11, now + i * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.085);
+          osc.stop(now + i * 0.085 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function speakJapanese(text) {
+      if (!state.soundOn) return;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ja-JP';
+          u.rate = 0.88;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       4. VISUAL REWARDS (Bursts, Comic Popups, Mascot Reactions)
+    ========================================================================= */
+    function spawnBurst(x, y) {
+      const syms = ['✨', '🌸', '⭐', '💖', '✦'];
+      for (let i = 0; i < 14; i++) {
+        const el = document.createElement('span');
+        el.className = 'burst-particle';
+        el.textContent = syms[Math.floor(Math.random() * syms.length)];
+        const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.3;
+        const dist = 42 + Math.random() * 64;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        el.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        el.style.setProperty('--rot', (Math.random() - 0.5) * 240 + 'deg');
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 800);
       }
-      refreshPatchDropdown();
     }
 
-    function refreshPatchDropdown() {
-      const sel = document.getElementById('patch-preset-select');
-      sel.innerHTML = '<option value="">-- Saved Patches --</option>';
-      Object.keys(state.savedPatches).sort().forEach(name => {
-        const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
-        sel.appendChild(opt);
-      });
+    function spawnPopup(x, y, text) {
+      const el = document.createElement('div');
+      el.className = 'comic-popup';
+      el.style.left = x + 'px';
+      el.style.top = (y - 14) + 'px';
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
     }
 
-    function applyPatchData(ccMap, patchName = 'Loaded Patch') {
-      Object.entries(ccMap).forEach(([ccStr, val]) => {
-        const cc = parseInt(ccStr, 10);
-        state.ccValues[cc] = val;
-        updateKnobVisual(cc, val);
-      });
-      renderFilterVisualizer();
-      renderEGVisualizer();
-      sendFullPatchDump();
-      showToast(`Loaded "${patchName}"`, 'success');
-    }
+    function reactMascot(type, msg) {
+      const box = document.getElementById('mascot-box');
+      const eyes = document.getElementById('mascot-eyes');
+      const mouth = document.getElementById('mascot-mouth');
+      document.getElementById('mascot-speech').textContent = `"${msg}"`;
+      box.classList.remove('mascot-idle', 'mascot-cheer', 'mascot-oops');
+      void box.offsetWidth;
 
-    // =========================================================================
-    // UI TABS, BUTTON LISTENERS & TOAST NOTIFICATIONS
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const borderCol = type === 'error' ? 'border-rose-500 text-rose-200' :
-                        type === 'success' ? 'border-cyanGlow text-cyanGlow' :
-                        'border-amberGlow text-amberGlow';
-      toast.className = `bg-panel/95 backdrop-blur border ${borderCol} px-3.5 py-2 rounded-lg shadow-xl text-xs font-medium transition-opacity duration-300`;
-      toast.textContent = message;
-      container.appendChild(toast);
+      if (type === 'happy') {
+        box.classList.add('mascot-cheer');
+        eyes.innerHTML = `<path d="M30 56 Q36 49 42 56" fill="none" stroke="#4c1d45" stroke-width="3.2" stroke-linecap="round"/><path d="M58 56 Q64 49 70 56" fill="none" stroke="#4c1d45" stroke-width="3.2" stroke-linecap="round"/>`;
+        mouth.setAttribute('d', 'M42 64 Q50 74 58 64');
+      } else {
+        box.classList.add('mascot-oops');
+        eyes.innerHTML = `<path d="M31 51 L41 59 M41 51 L31 59" stroke="#4c1d45" stroke-width="3" stroke-linecap="round"/><path d="M59 51 L69 59 M69 51 L59 59" stroke="#4c1d45" stroke-width="3" stroke-linecap="round"/>`;
+        mouth.setAttribute('d', 'M44 69 Q50 63 56 69');
+      }
+
       setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-      }, 2800);
+        box.classList.remove('mascot-cheer', 'mascot-oops');
+        box.classList.add('mascot-idle');
+        eyes.innerHTML = `<circle cx="36" cy="55" r="4.8" fill="#4c1d45"/><circle cx="34.5" cy="53" r="1.8" fill="#fff"/><circle cx="64" cy="55" r="4.8" fill="#4c1d45"/><circle cx="62.5" cy="53" r="1.8" fill="#fff"/>`;
+        mouth.setAttribute('d', 'M44 65 Q50 71 56 65');
+      }, 1300);
     }
 
-    function bindEvents() {
-      // Tab switching
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => {
-            b.classList.remove('active', 'bg-cyanGlow/20', 'text-cyanGlow', 'border-cyanGlow/40');
-            b.classList.add('text-slate-400', 'border-transparent');
-          });
-          btn.classList.add('active', 'bg-cyanGlow/20', 'text-cyanGlow', 'border-cyanGlow/40');
-          btn.classList.remove('text-slate-400', 'border-transparent');
+    function unlockTrophy(id) {
+      if (!state.trophies.includes(id)) {
+        state.trophies.push(id);
+        reactMascot('happy', 'WHOA! You unlocked a new trophy!');
+      }
+    }
 
-          const target = btn.getAttribute('data-tab');
-          document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
-          document.getElementById(`tab-${target}`).classList.remove('hidden');
-        });
+    function grantXP(amount, x, y, customLabel) {
+      touchStreak();
+      state.xp += amount;
+      unlockTrophy('first_xp');
+      if (state.masteredKana.length >= 5) unlockTrophy('kana_5');
+      if (state.masteredVocab.length >= 5) unlockTrophy('vocab_5');
+
+      let leveledUp = false;
+      while (state.xp >= xpNeeded(state.level)) {
+        state.xp -= xpNeeded(state.level);
+        state.level += 1;
+        leveledUp = true;
+      }
+      if (state.level >= 3) unlockTrophy('level_3');
+
+      if (x != null && y != null) {
+        spawnBurst(x, y);
+        const phrase = customLabel || POPUPS[Math.floor(Math.random() * POPUPS.length)];
+        spawnPopup(x, y, `${phrase} +${amount} XP`);
+      }
+
+      saveState();
+      renderHeader();
+
+      if (leveledUp) {
+        playLevelUpFanfare();
+        document.getElementById('lu-title').textContent = `Level ${state.level}!`;
+        document.getElementById('lu-rank').textContent = getRank(state.level);
+        document.getElementById('levelup-modal').classList.add('open');
+      }
+    }
+
+    /* =========================================================================
+       5. RENDER HEADER & TROPHIES
+    ========================================================================= */
+    function renderHeader() {
+      const need = xpNeeded(state.level);
+      const pct = Math.min(100, Math.round((state.xp / need) * 100));
+      document.getElementById('level-badge').textContent = `LV.${state.level}`;
+      document.getElementById('rank-pill').textContent = getRank(state.level);
+      document.getElementById('xp-text').textContent = `${state.xp} / ${need} XP`;
+      document.getElementById('xp-fill').style.width = `${pct}%`;
+      document.getElementById('streak-text').textContent = `${state.streak} day${state.streak === 1 ? '' : 's'}`;
+      document.getElementById('mastered-text').textContent = state.masteredKana.length + state.masteredVocab.length;
+      document.getElementById('trophy-text').textContent = `${state.trophies.length} / ${TROPHIES.length}`;
+      document.getElementById('sound-toggle-btn').textContent = state.soundOn ? '🔔' : '🔕';
+    }
+
+    function renderTrophies() {
+      const grid = document.getElementById('trophy-grid');
+      grid.innerHTML = '';
+      TROPHIES.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'trophy-item' + (state.trophies.includes(t.id) ? ' unlocked' : '');
+        div.innerHTML = `<div style="font-size:1.8rem;">${t.icon}</div><div style="font-weight:900;font-size:0.84rem;">${t.name}</div><div style="font-size:0.72rem;color:#6b7280;">${t.desc}</div>`;
+        grid.appendChild(div);
       });
+    }
 
-      // MIDI Port Selectors
-      document.getElementById('midi-out-select').addEventListener('change', (e) => selectMIDIOut(e.target.value));
-      document.getElementById('midi-in-select').addEventListener('change', (e) => selectMIDIIn(e.target.value));
-      document.getElementById('btn-rescan-midi').addEventListener('click', initWebMIDI);
+    /* =========================================================================
+       6. KANA TRAINER + QUIZ
+    ========================================================================= */
+    let kanaScript = 'hiragana';
+    let showKanaRomaji = true;
+    let kanaQuizMode = false;
+    let kanaQuizDir = 'k2r'; // k2r or r2k
+    let kanaCombo = 1;
+    let currentKanaItem = null;
+    let activeModalKana = null;
 
-      // Patch Toolbar Buttons
-      document.getElementById('btn-send-dump').addEventListener('click', sendFullPatchDump);
-      document.getElementById('btn-alien-mutate').addEventListener('click', alienMutate);
-      document.getElementById('btn-init-patch').addEventListener('click', initPatch);
+    function getActiveKanaList() {
+      if (kanaScript === 'hiragana') return HIRAGANA.map(k => ({ ...k, type: 'H' }));
+      if (kanaScript === 'katakana') return KATAKANA.map(k => ({ ...k, type: 'K' }));
+      return [...HIRAGANA.map(k => ({ ...k, type: 'H' })), ...KATAKANA.map(k => ({ ...k, type: 'K' }))];
+    }
 
-      // MIDI Panic
-      document.getElementById('btn-panic').addEventListener('click', () => {
-        sendCC(123, 0);
-        sendCC(120, 0);
-        showToast('MIDI Panic sent (CC 123 & CC 120)', 'info');
+    function renderKanaGrid() {
+      const grid = document.getElementById('kana-grid');
+      grid.innerHTML = '';
+      getActiveKanaList().forEach(item => {
+        const isMastered = state.masteredKana.includes(item.ch);
+        const card = document.createElement('div');
+        card.className = 'kana-card' + (isMastered ? ' mastered' : '');
+        card.innerHTML = `
+          <span class="kana-type-tag">${item.type}</span>
+          ${isMastered ? '<span class="kana-badge">⭐</span>' : ''}
+          <div class="kana-char">${item.ch}</div>
+          ${showKanaRomaji ? `<div class="kana-romaji">${item.ro}</div>` : ''}
+        `;
+        card.onclick = () => openKanaModal(item);
+        grid.appendChild(card);
       });
+    }
 
-      // Save Patch to LocalStorage
-      document.getElementById('btn-save-patch').addEventListener('click', () => {
-        const defaultName = `Alien Patch ${Object.keys(state.savedPatches).length + 1}`;
-        // Inline modal-free prompt fallback using custom input dialog
-        const name = window.prompt('Enter patch name to save in browser:', defaultName);
-        if (!name) return;
-        state.savedPatches[name] = { ...state.ccValues };
-        localStorage.setItem('cobalt8m_web_patches', JSON.stringify(state.savedPatches));
-        refreshPatchDropdown();
-        document.getElementById('patch-preset-select').value = name;
-        showToast(`Saved "${name}" to browser storage`, 'success');
-      });
+    function openKanaModal(item) {
+      activeModalKana = item;
+      document.getElementById('km-script').textContent = item.type === 'H' ? 'Hiragana' : 'Katakana';
+      document.getElementById('km-char').textContent = item.ch;
+      document.getElementById('km-romaji').textContent = item.ro;
+      document.getElementById('km-stroke').textContent = item.st;
+      document.getElementById('km-mnemonic').textContent = item.mn;
+      const isMastered = state.masteredKana.includes(item.ch);
+      document.getElementById('km-master-btn').textContent = isMastered ? '★ Mastered!' : '✓ Mark Mastered (+15 XP)';
+      document.getElementById('kana-modal').classList.add('open');
+      speakJapanese(item.ch);
+    }
 
-      // Load Patch from Dropdown
-      document.getElementById('patch-preset-select').addEventListener('change', (e) => {
-        const name = e.target.value;
-        if (name && state.savedPatches[name]) {
-          applyPatchData(state.savedPatches[name], name);
+    function loadKanaQuizQuestion() {
+      const list = getActiveKanaList();
+      currentKanaItem = list[Math.floor(Math.random() * list.length)];
+      const distractors = [];
+      while (distractors.length < 3) {
+        const pick = list[Math.floor(Math.random() * list.length)];
+        if (pick.ch !== currentKanaItem.ch && !distractors.some(d => d.ro === pick.ro)) {
+          distractors.push(pick);
         }
-      });
+      }
+      const opts = [currentKanaItem, ...distractors].sort(() => Math.random() - 0.5);
 
-      // Export JSON
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const payload = {
-          synth: 'Modal COBALT8M',
-          exportedAt: new Date().toISOString(),
-          ccValues: state.ccValues
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `cobalt8m-patch-${Date.now()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
+      document.getElementById('kana-combo-badge').textContent = `Combo x${kanaCombo}`;
+      document.getElementById('kana-quiz-feedback').textContent = '';
+      document.getElementById('kana-quiz-prompt').textContent = kanaQuizDir === 'k2r' ? currentKanaItem.ch : currentKanaItem.ro;
+      document.getElementById('kana-quiz-subtitle').textContent = kanaQuizDir === 'k2r' ? 'Pick the matching Romaji!' : 'Pick the matching Kana!';
 
-      // Import JSON
-      document.getElementById('input-import-json').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            const map = parsed.ccValues || parsed;
-            applyPatchData(map, file.name);
-          } catch {
-            showToast('Invalid JSON patch file.', 'error');
+      const optWrap = document.getElementById('kana-quiz-options');
+      optWrap.innerHTML = '';
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.textContent = kanaQuizDir === 'k2r' ? opt.ro : opt.ch;
+        btn.onclick = (e) => {
+          const allBtns = optWrap.querySelectorAll('button');
+          allBtns.forEach(b => b.disabled = true);
+          const rect = btn.getBoundingClientRect();
+          if (opt.ch === currentKanaItem.ch) {
+            btn.classList.add('correct');
+            playChime();
+            const xp = 10 * kanaCombo;
+            if (kanaCombo >= 3) unlockTrophy('combo_3');
+            kanaCombo = Math.min(5, kanaCombo + 1);
+            grantXP(xp, rect.left + rect.width / 2, rect.top + rect.height / 2);
+            reactMascot('happy', 'SUGOI! You nailed it!');
+            document.getElementById('kana-quiz-feedback').textContent = `Correct! ${currentKanaItem.ch} = ${currentKanaItem.ro}`;
+            setTimeout(loadKanaQuizQuestion, 900);
+          } else {
+            btn.classList.add('wrong');
+            playErrorTone();
+            kanaCombo = 1;
+            reactMascot('oops', `Oops! ${currentKanaItem.ch} is "${currentKanaItem.ro}".`);
+            document.getElementById('kana-quiz-feedback').textContent = `Close! ${currentKanaItem.ch} = ${currentKanaItem.ro}`;
+            setTimeout(loadKanaQuizQuestion, 1300);
           }
         };
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      // Arp & Sequencer Quick Trigger Buttons
-      document.getElementById('btn-arp-toggle').addEventListener('click', () => {
-        const next = (state.ccValues[58] ?? 0) > 63 ? 0 : 127;
-        sendCC(58, next, true);
-      });
-
-      document.querySelectorAll('.seq-trigger-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cc = parseInt(btn.getAttribute('data-cc'), 10);
-          const next = (state.ccValues[cc] ?? 0) > 63 ? 0 : 127;
-          sendCC(cc, next, true);
-        });
-      });
-
-      // System CC Buttons (Omni On/Off, Reset CCs, All Sound Off)
-      document.querySelectorAll('.sys-cc-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const cc = parseInt(btn.getAttribute('data-sys-cc'), 10);
-          sendCC(cc, 0, false);
-          showToast(`Sent System CC ${cc}`, 'info');
-        });
+        optWrap.appendChild(btn);
       });
     }
 
-    // Boot Application
-    window.addEventListener('DOMContentLoaded', () => {
-      buildAllControls();
-      initJoystick();
-      initMiniKeyboard();
-      loadSavedPatchesFromStorage();
+    /* =========================================================================
+       7. VOCAB FLASHCARDS
+    ========================================================================= */
+    let vocabCat = 'All';
+    let vocabIndex = 0;
+    let showFuri = true;
+    let showVocabRomaji = true;
+
+    function getFilteredVocab() {
+      const all = getAllVocab();
+      return vocabCat === 'All' ? all : all.filter(v => v.cat === vocabCat);
+    }
+
+    function renderFlashcard() {
+      const list = getFilteredVocab();
+      if (list.length === 0) return;
+      if (vocabIndex >= list.length) vocabIndex = 0;
+      if (vocabIndex < 0) vocabIndex = list.length - 1;
+      const card = list[vocabIndex];
+      const mastered = state.masteredVocab.includes(card.id);
+
+      document.getElementById('flashcard').classList.remove('flipped');
+      document.getElementById('fc-counter').textContent = `Card ${vocabIndex + 1} / ${list.length} • Click card to flip`;
+      document.getElementById('fc-cat').textContent = card.cat;
+      document.getElementById('fc-jp').textContent = card.jp;
+      document.getElementById('fc-furigana').textContent = showFuri && card.furi && card.furi !== card.jp ? card.furi : '';
+      document.getElementById('fc-romaji').textContent = showVocabRomaji ? card.ro : '';
+      document.getElementById('fc-en').textContent = card.en;
+      document.getElementById('fc-back-romaji').textContent = showVocabRomaji ? card.ro : '';
+      document.getElementById('fc-mastered-tag').textContent = mastered ? '★ Mastered!' : '';
+    }
+
+    /* =========================================================================
+       8. BOSS BATTLE (5-Question Rapid Fire vs Kanji Slime)
+    ========================================================================= */
+    let bossHP = 100;
+    let bossQIdx = 0;
+    let bossCorrect = 0;
+    let bossQuestions = [];
+
+    function startBossBattle() {
+      bossHP = 100;
+      bossQIdx = 0;
+      bossCorrect = 0;
+      updateBossUI();
+
+      // Build 5 mixed questions (Kana + Vocab)
+      const allV = getAllVocab();
+      const pool = [
+        ...HIRAGANA.slice(0, 12).map(k => ({
+          label: 'What sound is this Hiragana?',
+          prompt: k.ch,
+          answer: k.ro,
+          choices: HIRAGANA.slice(0, 12).map(x => x.ro)
+        })),
+        ...allV.map(v => ({
+          label: 'What does this word mean?',
+          prompt: v.jp,
+          answer: v.en,
+          choices: allV.map(x => x.en)
+        }))
+      ];
+
+      bossQuestions = pool.sort(() => Math.random() - 0.5).slice(0, 5);
+      document.getElementById('boss-start-area').style.display = 'none';
+      document.getElementById('boss-quiz-area').style.display = 'block';
+      document.getElementById('boss-status-text').textContent = 'Strike the Kanji Slime with correct answers!';
+      loadBossQuestion();
+    }
+
+    function updateBossUI() {
+      document.getElementById('boss-hp-fill').style.width = `${Math.max(0, bossHP)}%`;
+      document.getElementById('boss-hp-text').textContent = `HP: ${Math.max(0, bossHP)} / 100`;
+    }
+
+    function loadBossQuestion() {
+      if (bossQIdx >= 5) {
+        finishBossBattle();
+        return;
+      }
+      const q = bossQuestions[bossQIdx];
+      document.getElementById('boss-q-num').textContent = `Question ${bossQIdx + 1} / 5`;
+      document.getElementById('boss-q-label').textContent = q.label;
+      document.getElementById('boss-q-prompt').textContent = q.prompt;
+      document.getElementById('boss-feedback').textContent = '';
+
+      const opts = [q.answer];
+      const pool = q.choices.filter(c => c !== q.answer).sort(() => Math.random() - 0.5);
+      for (const c of pool) {
+        if (opts.length >= 4) break;
+        if (!opts.includes(c)) opts.push(c);
+      }
+      opts.sort(() => Math.random() - 0.5);
+
+      const wrap = document.getElementById('boss-q-options');
+      wrap.innerHTML = '';
+      opts.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-opt';
+        btn.style.fontSize = '1rem';
+        btn.textContent = opt;
+        btn.onclick = () => {
+          wrap.querySelectorAll('button').forEach(b => b.disabled = true);
+          const rect = btn.getBoundingClientRect();
+          if (opt === q.answer) {
+            btn.classList.add('correct');
+            bossCorrect += 1;
+            bossHP = Math.max(0, bossHP - 20);
+            updateBossUI();
+            const slime = document.getElementById('boss-slime');
+            slime.classList.remove('slime-hit');
+            void slime.offsetWidth;
+            slime.classList.add('slime-hit');
+            playChime();
+            grantXP(20, rect.left + rect.width / 2, rect.top, 'CRITICAL HIT!');
+            reactMascot('happy', 'BAM! Direct hit on the Kanji Slime!');
+            document.getElementById('boss-feedback').textContent = 'Direct Hit! -20 Boss HP!';
+          } else {
+            btn.classList.add('wrong');
+            playErrorTone();
+            reactMascot('oops', `Blocked! Correct answer: ${q.answer}`);
+            document.getElementById('boss-feedback').textContent = `Missed! Answer: ${q.answer}`;
+          }
+          bossQIdx += 1;
+          setTimeout(loadBossQuestion, 1000);
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function finishBossBattle() {
+      document.getElementById('boss-quiz-area').style.display = 'none';
+      document.getElementById('boss-start-area').style.display = 'block';
+      document.getElementById('start-boss-btn').textContent = '🔁 Battle Again';
+
+      if (bossHP === 0) {
+        unlockTrophy('boss_slayer');
+        playLevelUpFanfare();
+        const rect = document.getElementById('boss-slime').getBoundingClientRect();
+        grantXP(150, rect.left + rect.width / 2, rect.top + 40, 'BOSS DEFEATED!');
+        document.getElementById('boss-status-text').textContent = '🎉 VICTORY! You defeated the Kanji Slime and earned +150 bonus XP!';
+      } else {
+        document.getElementById('boss-status-text').textContent = `Battle finished! You got ${bossCorrect}/5 right. Try again to defeat the slime!`;
+      }
+    }
+
+    /* =========================================================================
+       9. SAKURA PETALS CANVAS
+    ========================================================================= */
+    function initSakura() {
+      const canvas = document.getElementById('sakura-canvas');
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      const petals = Array.from({ length: 22 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 4 + Math.random() * 5,
+        vx: -0.4 - Math.random() * 0.5,
+        vy: 0.7 + Math.random() * 0.9,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.03
+      }));
+      function loop() {
+        ctx.clearRect(0, 0, w, h);
+        petals.forEach(p => {
+          p.x += p.vx + Math.sin(p.y * 0.01) * 0.35;
+          p.y += p.vy;
+          p.rot += p.vr;
+          if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w; }
+          if (p.x < -12) p.x = w + 12;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = 0.45;
+          ctx.fillStyle = '#fb7192';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r, p.r * 0.58, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    /* =========================================================================
+       10. EVENT BINDING & BOOT
+    ========================================================================= */
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        };
+      });
+
+      // Header controls
+      document.getElementById('mascot-box').onclick = () => {
+        const lines = ['Yatta! You are doing great!', 'Every kana brings you closer to fluency!', 'Try the Boss Battle when ready!'];
+        reactMascot('happy', lines[Math.floor(Math.random() * lines.length)]);
+      };
+      document.getElementById('sound-toggle-btn').onclick = () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        renderHeader();
+      };
+      document.getElementById('open-trophies-btn').onclick = () => {
+        renderTrophies();
+        document.getElementById('trophies-modal').classList.add('open');
+      };
+      document.getElementById('trophies-close-btn').onclick = () => document.getElementById('trophies-modal').classList.remove('open');
+      document.getElementById('lu-close-btn').onclick = () => document.getElementById('levelup-modal').classList.remove('open');
+      document.getElementById('reset-open-btn').onclick = () => document.getElementById('reset-modal').classList.add('open');
+      document.getElementById('reset-cancel-btn').onclick = () => document.getElementById('reset-modal').classList.remove('open');
+      document.getElementById('reset-confirm-btn').onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      };
+
+      // Kana Controls
+      document.querySelectorAll('#kana-script-filters .filter-pill').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#kana-script-filters .filter-pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          kanaScript = btn.dataset.script;
+          if (kanaQuizMode) loadKanaQuizQuestion();
+          else renderKanaGrid();
+        };
+      });
+      document.getElementById('toggle-kana-romaji').onclick = (e) => {
+        showKanaRomaji = !showKanaRomaji;
+        e.target.textContent = `Romaji: ${showKanaRomaji ? 'ON' : 'OFF'}`;
+        renderKanaGrid();
+      };
+      document.getElementById('toggle-kana-quiz').onclick = (e) => {
+        kanaQuizMode = !kanaQuizMode;
+        document.getElementById('kana-browse-view').style.display = kanaQuizMode ? 'none' : 'block';
+        document.getElementById('kana-quiz-view').style.display = kanaQuizMode ? 'block' : 'none';
+        e.target.textContent = kanaQuizMode ? '← Back to Grid' : '⚡ Quick Quiz';
+        if (kanaQuizMode) loadKanaQuizQuestion();
+        else renderKanaGrid();
+      };
+      document.getElementById('kana-quiz-dir-btn').onclick = (e) => {
+        kanaQuizDir = kanaQuizDir === 'k2r' ? 'r2k' : 'k2r';
+        e.target.textContent = kanaQuizDir === 'k2r' ? 'Kana → Romaji' : 'Romaji → Kana';
+        loadKanaQuizQuestion();
+      };
+      document.getElementById('kana-quiz-speak-btn').onclick = () => {
+        if (currentKanaItem) speakJapanese(currentKanaItem.ch);
+      };
+
+      // Kana Modal
+      document.getElementById('km-speak-btn').onclick = () => { if (activeModalKana) speakJapanese(activeModalKana.ch); };
+      document.getElementById('km-close-btn').onclick = () => document.getElementById('kana-modal').classList.remove('open');
+      document.getElementById('km-master-btn').onclick = (e) => {
+        if (!activeModalKana) return;
+        const ch = activeModalKana.ch;
+        const rect = e.target.getBoundingClientRect();
+        if (!state.masteredKana.includes(ch)) {
+          state.masteredKana.push(ch);
+          playChime();
+          grantXP(15, rect.left + rect.width / 2, rect.top, 'MASTERED!');
+          e.target.textContent = '★ Mastered!';
+        } else {
+          state.masteredKana = state.masteredKana.filter(c => c !== ch);
+          saveState();
+          renderHeader();
+          e.target.textContent = '✓ Mark Mastered (+15 XP)';
+        }
+        renderKanaGrid();
+      };
+
+      // Vocab Controls
+      document.querySelectorAll('#vocab-cat-filters .filter-pill').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#vocab-cat-filters .filter-pill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          vocabCat = btn.dataset.cat;
+          vocabIndex = 0;
+          renderFlashcard();
+        };
+      });
+      document.getElementById('toggle-furigana').onclick = (e) => {
+        showFuri = !showFuri;
+        e.target.textContent = `Furigana: ${showFuri ? 'ON' : 'OFF'}`;
+        renderFlashcard();
+      };
+      document.getElementById('toggle-vocab-romaji').onclick = (e) => {
+        showVocabRomaji = !showVocabRomaji;
+        e.target.textContent = `Romaji: ${showVocabRomaji ? 'ON' : 'OFF'}`;
+        renderFlashcard();
+      };
+      document.getElementById('flashcard').onclick = () => document.getElementById('flashcard').classList.toggle('flipped');
+      document.getElementById('fc-prev-btn').onclick = () => { vocabIndex--; renderFlashcard(); };
+      document.getElementById('fc-next-btn').onclick = () => { vocabIndex++; renderFlashcard(); };
+      document.getElementById('fc-speak-btn').onclick = () => {
+        const list = getFilteredVocab();
+        if (list[vocabIndex]) speakJapanese(list[vocabIndex].jp);
+      };
+      document.getElementById('fc-learning-btn').onclick = () => {
+        vocabIndex++;
+        reactMascot('happy', 'No worries! Review makes it stick!');
+        renderFlashcard();
+      };
+      document.getElementById('fc-gotit-btn').onclick = (e) => {
+        const list = getFilteredVocab();
+        const card = list[vocabIndex];
+        if (!card) return;
+        const rect = e.target.getBoundingClientRect();
+        playChime();
+        if (!state.masteredVocab.includes(card.id)) state.masteredVocab.push(card.id);
+        grantXP(20, rect.left + rect.width / 2, rect.top, 'GOT IT!');
+        reactMascot('happy', 'Awesome memory! On to the next card!');
+        vocabIndex++;
+        renderFlashcard();
+      };
+      document.getElementById('add-card-form').onsubmit = (e) => {
+        e.preventDefault();
+        const jp = document.getElementById('c-jp').value.trim();
+        const furi = document.getElementById('c-furi').value.trim();
+        const ro = document.getElementById('c-romaji').value.trim();
+        const en = document.getElementById('c-en').value.trim();
+        const cat = document.getElementById('c-cat').value;
+        if (!jp || !ro || !en) return;
+        state.customVocab.push({ id: 'cv_' + Date.now(), jp, furi, ro, en, cat });
+        saveState();
+        e.target.reset();
+        reactMascot('happy', 'New custom flashcard added!');
+        renderFlashcard();
+      };
+
+      // Boss Battle
+      document.getElementById('start-boss-btn').onclick = startBossBattle;
+    }
+
+    window.onload = function () {
+      loadState();
       bindEvents();
-      initWebMIDI();
-    });
+      renderHeader();
+      renderKanaGrid();
+      renderFlashcard();
+      initSakura();
+    };
   </script>
 </body>
 </html>
