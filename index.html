@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MODAL COBALT8M // Web MIDI DIN Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            chassis: '#0b0e14',
+            panel: '#131822',
+            panelLight: '#1a2130',
+            borderMetal: '#273142',
+            cyanGlow: '#00e5ff',
+            amberGlow: '#ff9100',
+            violetGlow: '#b388ff',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom Studio Hardware Styling & Scrollbars */
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #273142;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00e5ff;
+    }
+
+    /* Hardware Brushed Panel Effect */
+    .hw-panel {
+      background: linear-gradient(180deg, #161c28 0%, #111620 100%);
+      border: 1px solid #263042;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+    }
+
+    .hw-subpanel {
+      background: rgba(11, 14, 20, 0.65);
+      border: 1px solid #1e2636;
+      border-radius: 8px;
+    }
+
+    /* Rotary Knob Cursor & Interaction */
+    .knob-control {
+      cursor: ns-resize;
+      touch-action: none;
+    }
+    .knob-control:hover .knob-cap {
+      border-color: #475569;
+    }
+
+    /* Glowing LEDs */
+    .led-off {
+      background-color: #1e293b;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    }
+    .led-cyan {
+      background-color: #00e5ff;
+      box-shadow: 0 0 8px #00e5ff, 0 0 14px rgba(0, 229, 255, 0.5);
+    }
+    .led-amber {
+      background-color: #ff9100;
+      box-shadow: 0 0 8px #ff9100, 0 0 14px rgba(255, 145, 0, 0.5);
+    }
+
+    /* Joystick Pad */
+    .joystick-arena {
+      background: radial-gradient(circle at center, #182030 0%, #0b0e14 75%);
+      border: 1px solid #273142;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Piano Keys */
+    .piano-white {
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      border: 1px solid #475569;
+      border-radius: 0 0 5px 5px;
+      transition: background 0.05s;
+    }
+    .piano-white:active, .piano-white.active {
+      background: #00e5ff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+    }
+    .piano-black {
+      background: linear-gradient(180deg, #1e293b 0%, #090d14 100%);
+      border: 1px solid #000;
+      border-radius: 0 0 4px 4px;
+      z-index: 10;
+      transition: background 0.05s;
+    }
+    .piano-black:active, .piano-black.active {
+      background: #ff9100;
+      box-shadow: 0 0 12px rgba(255, 145, 0, 0.7);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans text-sm">
+
+  <!-- TOP HARDWARE HEADER BAR -->
+  <header class="sticky top-0 z-40 bg-[#0d1118]/95 backdrop-blur border-b border-borderMetal px-3 py-2.5 shadow-lg">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand Logo & Hardware Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyanGlow/20 to-amberGlow/20 border border-cyanGlow/40 flex items-center justify-center shadow-inner">
+          <span class="font-mono font-bold text-cyanGlow text-base tracking-tighter">C8</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold tracking-wider text-white text-sm sm:text-base">MODAL <span class="text-cyanGlow">COBALT8M</span></h1>
+            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-amberGlow/15 text-amberGlow border border-amberGlow/30">5-PIN DIN STUDIO</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Web MIDI CC Controller &amp; Patch Librarian</p>
+        </div>
+      </div>
+
+      <!-- MIDI Port Routing & Channel Bar -->
+      <div class="flex flex-wrap items-center gap-2 bg-chassis/90 border border-borderMetal rounded-lg px-2.5 py-1.5">
+        <!-- TX / RX LEDs -->
+        <div class="flex items-center gap-2 pr-2 border-r border-borderMetal">
+          <div class="flex items-center gap-1" title="MIDI Out Activity (TX)">
+            <span id="led-tx" class="w-2.5 h-2.5 rounded-full led-off transition-all duration-75"></span>
+            <span class="text-[10px] font-mono text-slate-400">TX</span>
+          </div>
+          <div class="flex items-center gap-1" title="MIDI In Activity (RX)">
+            <span id="led-rx" class="w-2.5 h-2.5 rounded-full led-off transition-all duration-75"></span>
+            <span class="text-[10px] font-mono text-slate-400">RX</span>
+          </div>
+        </div>
+
+        <!-- MIDI Output Select -->
+        <div class="flex items-center gap-1.5">
+          <label for="midi-out-select" class="text-[10px] font-mono uppercase text-cyanGlow">OUT:</label>
+          <select id="midi-out-select" class="bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-cyanGlow max-w-[150px] sm:max-w-[190px]">
+            <option value="">-- Scanning MIDI --</option>
+          </select>
+        </div>
+
+        <!-- MIDI Input Select (Two-way DIN sync) -->
+        <div class="flex items-center gap-1.5">
+          <label for="midi-in-select" class="text-[10px] font-mono uppercase text-amberGlow">IN:</label>
+          <select id="midi-in-select" class="bg-panel border border-borderMetal text-slate-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amberGlow max-w-[150px] sm:max-w-[190px]">
+            <option value="">-- None (1-Way) --</option>
+          </select>
+        </div>
+
+        <!-- MIDI Channel -->
+        <div class="flex items-center gap-1.5 pl-1 border-l border-borderMetal">
+          <label for="midi-channel" class="text-[10px] font-mono uppercase text-slate-400">CH:</label>
+          <select id="midi-channel" class="bg-panel border border-borderMetal text-white font-mono text-xs rounded px-1.5 py-1 focus:outline-none focus:border-cyanGlow">
+            <!-- Populated 1-16 by JS -->
+          </select>
+        </div>
+
+        <!-- Rescan Button -->
+        <button id="btn-rescan-midi" title="Rescan Web MIDI Ports" class="p-1.5 rounded bg-panel hover:bg-panelLight border border-borderMetal text-slate-300 hover:text-cyanGlow transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        </button>
+      </div>
+
+      <!-- Live MIDI Monitor Ticker -->
+      <div class="hidden xl:flex items-center gap-2 bg-black/60 border border-borderMetal rounded-lg px-3 py-1.5 font-mono text-xs min-w-[230px]">
+        <span class="text-[10px] text-slate-500 uppercase">MSG:</span>
+        <span id="midi-monitor-text" class="text-cyanGlow truncate">READY // 5-PIN DIN</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- PATCH MANAGEMENT & QUICK ACTIONS TOOLBAR -->
+  <div class="bg-panel/80 border-b border-borderMetal px-3 py-2">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
+      
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-chassis p-1 rounded-lg border border-borderMetal" role="tablist">
+        <button data-tab="synth" class="tab-btn active px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyanGlow/20 text-cyanGlow border border-cyanGlow/40">
+          1. SYNTH &amp; ENVELOPES
+        </button>
+        <button data-tab="modfx" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white border border-transparent">
+          2. MOD MATRIX &amp; FX
+        </button>
+        <button data-tab="arpperf" class="tab-btn px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white border border-transparent">
+          3. ARP / SEQ &amp; JOYSTICK
+        </button>
+      </nav>
+
+      <!-- Patch Librarian & Sound Design Tools -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="patch-preset-select" class="bg-chassis border border-borderMetal text-xs text-slate-200 rounded-md px-2.5 py-1.5 focus:outline-none focus:border-cyanGlow">
+          <option value="">-- Saved Patches --</option>
+        </select>
+
+        <button id="btn-save-patch" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition">
+          Save
+        </button>
+        <button id="btn-export-json" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition" title="Download Patch as JSON">
+          Export
+        </button>
+        <label class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200 transition cursor-pointer" title="Load Patch JSON">
+          Import
+          <input type="file" id="input-import-json" accept=".json" class="hidden" />
+        </label>
+
+        <div class="h-4 w-[1px] bg-borderMetal mx-0.5"></div>
+
+        <!-- Send Full Patch Dump (5ms DIN-safe burst) -->
+        <button id="btn-send-dump" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-cyanGlow/15 hover:bg-cyanGlow/25 border border-cyanGlow/50 text-cyanGlow transition flex items-center gap-1.5" title="Send all current CC values over 5-pin DIN with 5ms pacing">
+          <span>⚡ Sync All CCs</span>
+        </button>
+
+        <!-- Alien Mutate Button -->
+        <button id="btn-alien-mutate" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-amberGlow/15 hover:bg-amberGlow/25 border border-amberGlow/50 text-amberGlow transition flex items-center gap-1.5" title="Randomize synthesis parameters for extraterrestrial sounds">
+          <span>👽 Alien Mutate</span>
+        </button>
+
+        <!-- Init Patch -->
+        <button id="btn-init-patch" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-chassis hover:bg-slate-800 border border-borderMetal text-slate-400 hover:text-white transition">
+          Init
+        </button>
+
+        <!-- MIDI Panic -->
+        <button id="btn-panic" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-rose-950/60 hover:bg-rose-900/70 border border-rose-700/60 text-rose-300 transition" title="Send CC 123 All Notes Off & CC 120 All Sound Off">
+          PANIC
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST / STATUS NOTIFICATION BANNER -->
+  <div id="toast-container" class="fixed bottom-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN STUDIO WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 space-y-4">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: MAIN SYNTH, FILTER, ENVELOPES & LFOs                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-synth" class="tab-content space-y-4">
+      
+      <!-- Top Row: Oscillators 1 & 2 + Voice + Filter -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- OSCILLATORS & VOICE (8 cols on lg) -->
+        <div class="lg:col-span-8 hw-panel p-4 flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
+              <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">1. Oscillators &amp; Voice Architecture</h2>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">2x 4-Oscillator Groups // 34 Algorithms</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <!-- OSC 1 Group -->
+            <div class="hw-subpanel p-3 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white tracking-wide">OSC GROUP 1</span>
+                <span class="text-[10px] font-mono text-cyanGlow">CC 62 / 16 / 19</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-osc1"></div>
+              <div class="grid grid-cols-2 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-osc1-tune"></div>
+            </div>
+
+            <!-- OSC 2 Group -->
+            <div class="hw-subpanel p-3 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white tracking-wide">OSC GROUP 2</span>
+                <span class="text-[10px] font-mono text-amberGlow">CC 63 / 17 / 20</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-osc2"></div>
+              <div class="grid grid-cols-2 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-osc2-tune"></div>
+            </div>
+
+            <!-- MIX & VOICE Group -->
+            <div class="hw-subpanel p-3 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-white tracking-wide">MIX &amp; VOICE</span>
+                <span class="text-[10px] font-mono text-slate-400">CC 18 / 9 / 5</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-voice-top"></div>
+              <div class="grid grid-cols-3 gap-2 place-items-center pt-1 border-t border-borderMetal/60" id="group-voice-bottom"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MORPHABLE 4-POLE LADDER FILTER (4 cols on lg) -->
+        <div class="lg:col-span-4 hw-panel p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
+              <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">2. Morphable Filter</h2>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">CC 34 / 35 / 33 / 42</span>
+          </div>
+
+          <!-- Live Filter Curve Visualizer SVG -->
+          <div class="bg-chassis border border-borderMetal rounded-lg p-2 relative overflow-hidden h-24 flex items-center justify-center">
+            <svg id="filter-visualizer" viewBox="0 0 260 80" class="w-full h-full">
+              <defs>
+                <linearGradient id="filterGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <!-- Grid lines -->
+              <line x1="0" y1="20" x2="260" y2="20" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
+              <line x1="0" y1="40" x2="260" y2="40" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
+              <line x1="0" y1="60" x2="260" y2="60" stroke="#1e293b" stroke-width="1" stroke-dasharray="3 3"/>
+              <path id="filter-fill" d="" fill="url(#filterGrad)" />
+              <path id="filter-curve" d="" fill="none" stroke="#00e5ff" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+            <span id="filter-mode-readout" class="absolute top-1.5 right-2 text-[10px] font-mono text-cyanGlow bg-panel/90 px-1.5 py-0.5 rounded border border-borderMetal">LP → BP → HP</span>
+          </div>
+
+          <!-- Filter Knobs -->
+          <div class="grid grid-cols-4 gap-2 place-items-center" id="group-filter"></div>
+        </div>
+      </div>
+
+      <!-- Middle Row: Envelopes (FEG, AEG, MEG, All EGs) -->
+      <div class="hw-panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">3. Envelope Generators (FEG / AEG / MEG &amp; Global)</h2>
+          </div>
+          <!-- Live Envelope Shape Visualizer -->
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] font-mono text-slate-400">Active EG Preview: <strong id="active-eg-label" class="text-cyanGlow">FEG</strong></span>
+            <div class="w-40 h-9 bg-chassis border border-borderMetal rounded px-1 py-0.5">
+              <svg id="eg-visualizer" viewBox="0 0 160 32" class="w-full h-full">
+                <path id="eg-curve" d="M 4 28 L 30 4 L 70 16 L 120 16 L 154 28" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <!-- Filter EG -->
+          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="FEG">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyanGlow">FILTER EG (FEG)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 22–25, 32, 81</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-feg"></div>
+          </div>
+
+          <!-- Amp EG -->
+          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="AEG">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amberGlow">AMP EG (AEG)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 26–29, 51, 80</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-aeg"></div>
+          </div>
+
+          <!-- Mod EG -->
+          <div class="hw-subpanel p-3 space-y-2" data-eg-preview="MEG">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-violetGlow">MOD EG (MEG)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 43–46, 49, 82</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-meg"></div>
+          </div>
+
+          <!-- Global All EGs -->
+          <div class="hw-subpanel p-3 space-y-2 border-cyanGlow/25">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">ALL EGs MACRO</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 84–87</span>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">Simultaneously offsets Attack, Decay, Sustain &amp; Release across FEG, AEG &amp; MEG.</p>
+            <div class="grid grid-cols-2 gap-2 place-items-center pt-1" id="group-all-eg"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row: LFOs 1, 2 & 3 -->
+      <div class="hw-panel p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-borderMetal pb-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">4. Low Frequency Oscillators (LFO 1 Global, LFO 2 &amp; LFO 3 Poly)</h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Sine / Tri / Saw / Square / S&amp;H</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- LFO 1 -->
+          <div class="hw-subpanel p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyanGlow">LFO 1 (GLOBAL)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 36, 37, 39, 52, 56</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 place-items-center" id="group-lfo1"></div>
+          </div>
+
+          <!-- LFO 2 -->
+          <div class="hw-subpanel p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amberGlow">LFO 2 (POLY)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 47, 48, 50, 54, 57</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 place-items-center" id="group-lfo2"></div>
+          </div>
+
+          <!-- LFO 3 -->
+          <div class="hw-subpanel p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-violetGlow">LFO 3 (POLY)</span>
+              <span class="text-[10px] font-mono text-slate-400">CC 3, 13, 21</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 place-items-center" id="group-lfo3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MODULATION MATRIX (SLOTS 1-8) & FX / GAIN                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-modfx" class="tab-content hidden space-y-4">
+      
+      <!-- FX, Audio In & Gain Section -->
+      <div class="hw-panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">5. Stereo FX Engine, External Audio In &amp; Gain</h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Tip: Route Mod Matrix Slots to FX1–3 Params A–F for live FX tweaks</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 place-items-center" id="group-fx-audio"></div>
+      </div>
+
+      <!-- 8-Slot Modulation Matrix -->
+      <div class="hw-panel p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between border-b border-borderMetal pb-2 gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
+            <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">7. 8-Slot Modulation Matrix (Source → Destination → Depth)</h2>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Sources: CC 100–107 // Destinations: CC 108–115 // Depths: CC 88–95</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="mod-matrix-grid">
+          <!-- 8 Mod Slots injected via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ARPEGGIATOR, SEQUENCER & PERFORMANCE / JOYSTICK                -->
+    <!-- ===================================================================== -->
+    <section id="tab-arpperf" class="tab-content hidden space-y-4">
+      
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- Arpeggiator & Sequencer (7 cols) -->
+        <div class="lg:col-span-7 hw-panel p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyanGlow"></span>
+              <h2 class="text-xs font-bold uppercase tracking-widest text-cyanGlow">6. Arpeggiator &amp; Real-Time / Step Sequencer</h2>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">CC 53, 58–61, 67–72, 78, 79</span>
+          </div>
+
+          <!-- Arpeggiator Subpanel -->
+          <div class="hw-subpanel p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cyanGlow">ARPEGGIATOR</span>
+              <button id="btn-arp-toggle" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-chassis border border-borderMetal text-slate-300 hover:border-cyanGlow transition">
+                ARP STATUS (CC 58)
+              </button>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 place-items-center" id="group-arp"></div>
+          </div>
+
+          <!-- Sequencer Subpanel -->
+          <div class="hw-subpanel p-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amberGlow">SEQUENCER CONTROLS</span>
+              <!-- Quick Transport / Action Triggers -->
+              <div class="flex flex-wrap gap-1.5">
+                <button data-cc="72" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-rose-700/60 text-rose-200">● REC (72)</button>
+                <button data-cc="68" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">MUTE (68)</button>
+                <button data-cc="70" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">HOLD (70)</button>
+                <button data-cc="71" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-200">LOOP (71)</button>
+                <button data-cc="69" data-val="127" class="seq-trigger-btn px-2 py-1 rounded text-[11px] font-mono bg-amberGlow/20 hover:bg-amberGlow/30 border border-amberGlow/50 text-amberGlow">CLEAR (69)</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-7 gap-2 place-items-center" id="group-seq"></div>
+          </div>
+        </div>
+
+        <!-- Performance, X/Y Joystick & System Messages (5 cols) -->
+        <div class="lg:col-span-5 hw-panel p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-borderMetal pb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amberGlow"></span>
+              <h2 class="text-xs font-bold uppercase tracking-widest text-amberGlow">8. X/Y Joystick, Pedals &amp; System</h2>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">CC 1, 116, 117, 118</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <!-- Virtual X/Y Joystick -->
+            <div class="flex flex-col items-center gap-2">
+              <div id="joystick-pad" class="joystick-arena w-44 h-44 rounded-xl relative flex items-center justify-center shadow-inner">
+                <!-- Crosshairs -->
+                <div class="absolute inset-x-0 h-[1px] bg-borderMetal pointer-events-none"></div>
+                <div class="absolute inset-y-0 w-[1px] bg-borderMetal pointer-events-none"></div>
+                <span class="absolute top-1.5 text-[9px] font-mono text-cyanGlow pointer-events-none">Y+ (CC 1)</span>
+                <span class="absolute bottom-1.5 text-[9px] font-mono text-slate-400 pointer-events-none">Y- (CC 118)</span>
+                <span class="absolute left-1.5 text-[9px] font-mono text-slate-400 pointer-events-none">X- (117)</span>
+                <span class="absolute right-1.5 text-[9px] font-mono text-amberGlow pointer-events-none">X+ (116)</span>
+                <!-- Puck -->
+                <div id="joystick-puck" class="w-7 h-7 rounded-full bg-gradient-to-br from-cyanGlow to-blue-600 border-2 border-white shadow-[0_0_15px_rgba(0,229,255,0.8)] absolute pointer-events-none" style="left: calc(50% - 14px); top: calc(50% - 14px);"></div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input type="checkbox" id="joystick-spring" checked class="accent-cyanGlow rounded" />
+                <span>Spring-return to center</span>
+              </label>
+            </div>
+
+            <!-- Pedals, Bank Change & System Buttons -->
+            <div class="space-y-3">
+              <div class="grid grid-cols-3 gap-2 place-items-center" id="group-perf-knobs"></div>
+              
+              <div class="hw-subpanel p-2.5 space-y-2">
+                <span class="text-[10px] font-mono uppercase text-slate-400 block">System &amp; MIDI Mode Commands</span>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button data-sys-cc="125" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-cyanGlow/20 border border-borderMetal hover:border-cyanGlow text-cyanGlow transition">Omni On (125)</button>
+                  <button data-sys-cc="124" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-slate-700 border border-borderMetal text-slate-300 transition">Omni Off (124)</button>
+                  <button data-sys-cc="121" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-panelLight hover:bg-amberGlow/20 border border-borderMetal hover:border-amberGlow text-amberGlow transition">Reset CCs (121)</button>
+                  <button data-sys-cc="120" class="sys-cc-btn px-2 py-1.5 rounded text-[11px] font-mono bg-rose-950/60 hover:bg-rose-800/70 border border-rose-700/60 text-rose-200 transition">Sound Off (120)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM AUDITION KEYBOARD BAR (ALWAYS ACCESSIBLE) -->
+  <footer class="bg-[#0d1118] border-t border-borderMetal px-3 py-2.5 mt-auto">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      
+      <!-- Octave & Velocity Controls -->
+      <div class="flex items-center gap-3">
+        <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">Audition Keys</span>
+        <div class="flex items-center gap-1 bg-chassis border border-borderMetal rounded-md p-1">
+          <button id="btn-oct-down" class="px-2 py-0.5 text-xs font-mono bg-panel hover:bg-panelLight rounded text-slate-300">- Oct</button>
+          <span id="kbd-octave-display" class="px-2 text-xs font-mono text-cyanGlow font-bold">C3</span>
+          <button id="btn-oct-up" class="px-2 py-0.5 text-xs font-mono bg-panel hover:bg-panelLight rounded text-slate-300">+ Oct</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] font-mono text-slate-400">VEL:</span>
+          <input type="range" id="kbd-velocity" min="1" max="127" value="100" class="w-20 accent-cyanGlow cursor-pointer" />
+          <span id="kbd-vel-val" class="text-[11px] font-mono text-slate-300 w-6">100</span>
+        </div>
+      </div>
+
+      <!-- Interactive 2-Octave Mini Keyboard -->
+      <div id="mini-keyboard" class="relative h-14 w-full sm:w-[540px] flex select-none">
+        <!-- Keys generated by JS -->
+      </div>
+
+      <!-- Sustain Pedal Hold Button -->
+      <div class="flex items-center gap-2">
+        <button id="btn-sustain-hold" class="px-3 py-2 rounded-lg text-xs font-mono font-semibold bg-panel border border-borderMetal text-slate-300 hover:border-amberGlow transition">
+          SUSTAIN (CC 64): OFF
+        </button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- APPLICATION LOGIC (WEB MIDI DIN ENGINE + UI + PATCH LIBRARIAN)          -->
+  <!-- ======================================================================= -->
+  <script>
+    /**
+     * MODAL COBALT8 / COBALT8M COMPLETE MIDI CC SPECIFICATION
+     * Strictly mapped to every parameter in the user's CC reference PDF.
+     */
+    const COBALT8_PARAMS = [
+      // 1. Oscillators & Voice
+      { cc: 62, name: 'Osc1 Algo', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
+      { cc: 16, name: 'Osc1 Param A', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
+      { cc: 19, name: 'Osc1 Param B', group: 'osc1', default: 0, color: 'cyan', bipolar: false },
+      { cc: 14, name: 'Osc1 Tune', group: 'osc1-tune', default: 64, color: 'cyan', bipolar: true },
+      { cc: 15, name: 'Osc1 Fine', group: 'osc1-tune', default: 64, color: 'cyan', bipolar: true },
+
+      { cc: 63, name: 'Osc2 Algo', group: 'osc2', default: 0, color: 'amber', bipolar: false },
+      { cc: 17, name: 'Osc2 Param A', group: 'osc2', default: 0, color: 'amber', bipolar: false },
+      { cc: 20, name: 'Osc2 Param B', group: 'osc2', default: 0, color: 'amber', bipolar: false },
+      { cc: 30, name: 'Osc2 Tune', group: 'osc2-tune', default: 64, color: 'amber', bipolar: true },
+      { cc: 31, name: 'Osc2 Fine', group: 'osc2-tune', default: 64, color: 'amber', bipolar: true },
+
+      { cc: 18, name: 'Osc Mix', group: 'voice-top', default: 64, color: 'cyan', bipolar: true },
+      { cc: 9,  name: 'Voice Mode', group: 'voice-top', default: 0, color: 'amber', bipolar: false },
+      { cc: 5,  name: 'Glide', group: 'voice-top', default: 64, color: 'cyan', bipolar: true },
+      { cc: 40, name: 'Octave', group: 'voice-bottom', default: 64, color: 'cyan', bipolar: true },
+      { cc: 75, name: 'Transpose', group: 'voice-bottom', default: 64, color: 'cyan', bipolar: true },
+      { cc: 96, name: 'Chord Mode', group: 'voice-bottom', default: 0, color: 'amber', bipolar: false },
+
+      // 2. Filter
+      { cc: 34, name: 'Cutoff', group: 'filter', default: 100, color: 'cyan', bipolar: false },
+      { cc: 35, name: 'Resonance', group: 'filter', default: 15, color: 'amber', bipolar: false },
+      { cc: 33, name: 'Morph', group: 'filter', default: 0, color: 'cyan', bipolar: false },
+      { cc: 42, name: 'Filter Type', group: 'filter', default: 0, color: 'amber', bipolar: false },
+
+      // 3. Envelopes (FEG, AEG, MEG & Global)
+      { cc: 22, name: 'FEG Attack', group: 'feg', default: 5, color: 'cyan', bipolar: false },
+      { cc: 23, name: 'FEG Decay', group: 'feg', default: 45, color: 'cyan', bipolar: false },
+      { cc: 24, name: 'FEG Sustain', group: 'feg', default: 60, color: 'cyan', bipolar: false },
+      { cc: 25, name: 'FEG Release', group: 'feg', default: 35, color: 'cyan', bipolar: false },
+      { cc: 32, name: 'FEG Amount', group: 'feg', default: 85, color: 'amber', bipolar: true },
+      { cc: 81, name: 'FEG Type', group: 'feg', default: 0, color: 'cyan', bipolar: false },
+
+      { cc: 26, name: 'AEG Attack', group: 'aeg', default: 2, color: 'amber', bipolar: false },
+      { cc: 27, name: 'AEG Decay', group: 'aeg', default: 50, color: 'amber', bipolar: false },
+      { cc: 28, name: 'AEG Sustain', group: 'aeg', default: 100, color: 'amber', bipolar: false },
+      { cc: 29, name: 'AEG Release', group: 'aeg', default: 30, color: 'amber', bipolar: false },
+      { cc: 51, name: 'AEG Depth', group: 'aeg', default: 127, color: 'cyan', bipolar: false },
+      { cc: 80, name: 'AEG Type', group: 'aeg', default: 0, color: 'amber', bipolar: false },
+
+      { cc: 43, name: 'MEG Attack', group: 'meg', default: 10, color: 'violet', bipolar: false },
+      { cc: 44, name: 'MEG Decay', group: 'meg', default: 50, color: 'violet', bipolar: false },
+      { cc: 45, name: 'MEG Sustain', group: 'meg', default: 64, color: 'violet', bipolar: false },
+      { cc: 46, name: 'MEG Release', group: 'meg', default: 40, color: 'violet', bipolar: false },
+      { cc: 49, name: 'MEG Depth', group: 'meg', default: 64, color: 'amber', bipolar: true },
+      { cc: 82, name: 'MEG Type', group: 'meg', default: 0, color: 'violet', bipolar: false },
+
+      { cc: 84, name: 'All Attack', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
+      { cc: 85, name: 'All Decay', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
+      { cc: 86, name: 'All Sustain', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
+      { cc: 87, name: 'All Release', group: 'all-eg', default: 64, color: 'cyan', bipolar: true },
+
+      // 4. LFOs (1, 2 & 3)
+      { cc: 36, name: 'LFO1 Rate', group: 'lfo1', default: 45, color: 'cyan', bipolar: false },
+      { cc: 37, name: 'LFO1 Depth', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
+      { cc: 39, name: 'LFO1 Shape', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
+      { cc: 52, name: 'LFO1 Sync', group: 'lfo1', default: 0, color: 'amber', bipolar: false },
+      { cc: 56, name: 'LFO1 Mode', group: 'lfo1', default: 0, color: 'cyan', bipolar: false },
+
+      { cc: 47, name: 'LFO2 Rate', group: 'lfo2', default: 55, color: 'amber', bipolar: false },
+      { cc: 48, name: 'LFO2 Depth', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
+      { cc: 50, name: 'LFO2 Shape', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
+      { cc: 54, name: 'LFO2 Sync', group: 'lfo2', default: 0, color: 'cyan', bipolar: false },
+      { cc: 57, name: 'LFO2 Mode', group: 'lfo2', default: 0, color: 'amber', bipolar: false },
+
+      { cc: 3,  name: 'LFO3 Rate', group: 'lfo3', default: 60, color: 'violet', bipolar: false },
+      { cc: 13, name: 'LFO3 Depth', group: 'lfo3', default: 0, color: 'violet', bipolar: false },
+      { cc: 21, name: 'LFO3 Shape', group: 'lfo3', default: 0, color: 'violet', bipolar: false },
+
+      // 5. FX & Audio / Gain
+      { cc: 73,  name: 'FX Amount', group: 'fx-audio', default: 40, color: 'cyan', bipolar: false },
+      { cc: 41,  name: 'Delay Mode', group: 'fx-audio', default: 0, color: 'amber', bipolar: false },
+      { cc: 55,  name: 'Delay Sync', group: 'fx-audio', default: 0, color: 'amber', bipolar: false },
+      { cc: 83,  name: 'Audio In', group: 'fx-audio', default: 0, color: 'cyan', bipolar: false },
+      { cc: 119, name: 'Patch Gain', group: 'fx-audio', default: 64, color: 'amber', bipolar: false },
+      { cc: 7,   name: 'Main Volume', group: 'fx-audio', default: 110, color: 'cyan', bipolar: false },
+
+      // 6. Arpeggiator & Sequencer
+      { cc: 58, name: 'Arp Status', group: 'arp', default: 0, color: 'cyan', bipolar: false },
+      { cc: 53, name: 'Arp Gate', group: 'arp', default: 64, color: 'cyan', bipolar: false },
+      { cc: 59, name: 'Arp Octave', group: 'arp', default: 0, color: 'amber', bipolar: false },
+      { cc: 60, name: 'Arp Dir', group: 'arp', default: 0, color: 'amber', bipolar: false },
+      { cc: 61, name: 'Arp Div', group: 'arp', default: 64, color: 'cyan', bipolar: false },
+      { cc: 78, name: 'Swing', group: 'arp', default: 64, color: 'amber', bipolar: true },
+
+      { cc: 67, name: 'Seq Length', group: 'seq', default: 127, color: 'amber', bipolar: false },
+      { cc: 79, name: 'Seq Quantise', group: 'seq', default: 0, color: 'cyan', bipolar: false },
+      { cc: 68, name: 'Seq Mute', group: 'seq', default: 0, color: 'amber', bipolar: false },
+      { cc: 70, name: 'Seq Hold', group: 'seq', default: 0, color: 'cyan', bipolar: false },
+      { cc: 71, name: 'Seq Loop', group: 'seq', default: 0, color: 'cyan', bipolar: false },
+      { cc: 72, name: 'Seq Record', group: 'seq', default: 0, color: 'amber', bipolar: false },
+      { cc: 69, name: 'Seq Clear', group: 'seq', default: 0, color: 'amber', bipolar: false },
+
+      // 8. Performance Knobs
+      { cc: 0,  name: 'Bank Change', group: 'perf-knobs', default: 0, color: 'cyan', bipolar: false },
+      { cc: 11, name: 'Expr Pedal', group: 'perf-knobs', default: 0, color: 'amber', bipolar: false },
+      { cc: 64, name: 'Sustain', group: 'perf-knobs', default: 0, color: 'cyan', bipolar: false },
+    ];
+
+    // 7. Modulation Matrix Slots (1-8)
+    const MOD_MATRIX_SLOTS = [
+      { slot: 1, srcCC: 100, dstCC: 108, depCC: 88 },
+      { slot: 2, srcCC: 101, dstCC: 109, depCC: 89 },
+      { slot: 3, srcCC: 102, dstCC: 110, depCC: 90 },
+      { slot: 4, srcCC: 103, dstCC: 111, depCC: 91 },
+      { slot: 5, srcCC: 104, dstCC: 112, depCC: 92 },
+      { slot: 6, srcCC: 105, dstCC: 113, depCC: 93 },
+      { slot: 7, srcCC: 106, dstCC: 114, depCC: 94 },
+      { slot: 8, srcCC: 107, dstCC: 115, depCC: 95 },
+    ];
+
+    // Global State
+    const state = {
+      midiAccess: null,
+      midiOut: null,
+      midiIn: null,
+      channel: 0, // 0-indexed (0 = Channel 1)
+      ccValues: {},
+      knobElements: {}, // Map CC -> { arc, pointer, valText, defaultVal, color, bipolar }
+      activeEG: 'FEG',
+      baseOctave: 48, // C3
+      sustainOn: false,
+      savedPatches: {}
+    };
+
+    // Initialize default CC values
+    COBALT8_PARAMS.forEach(p => { state.ccValues[p.cc] = p.default; });
+    MOD_MATRIX_SLOTS.forEach(s => {
+      state.ccValues[s.srcCC] = 0;
+      state.ccValues[s.dstCC] = 0;
+      state.ccValues[s.depCC] = 64; // Bipolar center
+    });
+    // Joystick & Perf defaults
+    [1, 116, 117, 118].forEach(cc => { state.ccValues[cc] = 0; });
+
+    // =========================================================================
+    // WEB MIDI ENGINE (5-PIN DIN OPTIMIZED)
+    // =========================================================================
+    async function initWebMIDI() {
+      if (!navigator.requestMIDIAccess) {
+        showToast('Web MIDI API not supported in this browser. Use Chrome, Edge, or Opera.', 'error');
+        updateMonitor('WEB MIDI UNSUPPORTED');
+        return;
+      }
+      try {
+        state.midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+        populateMIDIPorts();
+        state.midiAccess.onstatechange = () => populateMIDIPorts();
+        showToast('Web MIDI Ready. Select your 5-pin DIN interface.', 'success');
+      } catch (err) {
+        console.error('MIDI Access Error:', err);
+        showToast('MIDI permission denied or blocked.', 'error');
+      }
+    }
+
+    function populateMIDIPorts() {
+      const outSelect = document.getElementById('midi-out-select');
+      const inSelect = document.getElementById('midi-in-select');
+      const prevOut = outSelect.value;
+      const prevIn = inSelect.value;
+
+      outSelect.innerHTML = '<option value="">-- Select MIDI Out --</option>';
+      inSelect.innerHTML = '<option value="">-- None (1-Way DIN) --</option>';
+
+      state.midiAccess.outputs.forEach((port) => {
+        const opt = document.createElement('option');
+        opt.value = port.id;
+        opt.textContent = port.name;
+        outSelect.appendChild(opt);
+      });
+
+      state.midiAccess.inputs.forEach((port) => {
+        const opt = document.createElement('option');
+        opt.value = port.id;
+        opt.textContent = port.name;
+        inSelect.appendChild(opt);
+      });
+
+      // Restore previous selection or auto-select first available output
+      if (prevOut && state.midiAccess.outputs.has(prevOut)) {
+        outSelect.value = prevOut;
+      } else if (state.midiAccess.outputs.size > 0) {
+        const firstOut = state.midiAccess.outputs.values().next().value;
+        outSelect.value = firstOut.id;
+      }
+      selectMIDIOut(outSelect.value);
+
+      if (prevIn && state.midiAccess.inputs.has(prevIn)) {
+        inSelect.value = prevIn;
+        selectMIDIIn(prevIn);
+      }
+    }
+
+    function selectMIDIOut(portId) {
+      state.midiOut = portId ? state.midiAccess.outputs.get(portId) : null;
+      if (state.midiOut) {
+        updateMonitor(`OUT: ${state.midiOut.name}`);
+      }
+    }
+
+    function selectMIDIIn(portId) {
+      if (state.midiIn) {
+        state.midiIn.onmidimessage = null;
+      }
+      state.midiIn = portId ? state.midiAccess.inputs.get(portId) : null;
+      if (state.midiIn) {
+        state.midiIn.onmidimessage = handleIncomingMIDI;
+        showToast(`2-Way Sync enabled on ${state.midiIn.name}`, 'info');
+      }
+    }
+
+    function sendCC(cc, value, updateUI = false) {
+      const clamped = Math.max(0, Math.min(127, Math.round(value)));
+      state.ccValues[cc] = clamped;
+
+      if (updateUI) {
+        updateKnobVisual(cc, clamped);
+      }
+      updateVisualizersForCC(cc);
+
+      // Transmit over Web MIDI Out
+      if (state.midiOut) {
+        const status = 0xB0 | (state.channel & 0x0F);
+        state.midiOut.send([status, cc & 0x7F, clamped]);
+        blinkLED('led-tx', 'led-cyan');
+        updateMonitor(`TX CH${state.channel + 1} // CC ${cc} → ${clamped}`);
+      }
+    }
+
+    function sendNoteOn(note, velocity = 100) {
+      if (!state.midiOut) return;
+      const status = 0x90 | (state.channel & 0x0F);
+      state.midiOut.send([status, note & 0x7F, velocity & 0x7F]);
+      blinkLED('led-tx', 'led-cyan');
+      updateMonitor(`TX NOTE ON // #${note} VEL ${velocity}`);
+    }
+
+    function sendNoteOff(note) {
+      if (!state.midiOut) return;
+      const status = 0x80 | (state.channel & 0x0F);
+      state.midiOut.send([status, note & 0x7F, 0]);
+      blinkLED('led-tx', 'led-cyan');
+    }
+
+    function handleIncomingMIDI(event) {
+      const [status, data1, data2] = event.data;
+      const msgType = status & 0xF0;
+      const msgCh = status & 0x0F;
+
+      if (msgCh !== state.channel) return;
+
+      if (msgType === 0xB0) {
+        // Incoming CC from COBALT8M DIN Out
+        blinkLED('led-rx', 'led-amber');
+        state.ccValues[data1] = data2;
+        updateKnobVisual(data1, data2);
+        updateVisualizersForCC(data1);
+        updateMonitor(`RX CH${msgCh + 1} // CC ${data1} ← ${data2}`);
+      }
+    }
+
+    function blinkLED(id, activeClass) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('led-off');
+      el.classList.add(activeClass);
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.classList.remove(activeClass);
+        el.classList.add('led-off');
+      }, 90);
+    }
+
+    function updateMonitor(text) {
+      const el = document.getElementById('midi-monitor-text');
+      if (el) el.textContent = text;
+    }
+
+    // =========================================================================
+    // ROTARY KNOB COMPONENT BUILDER (SVG + DRAG + WHEEL + DOUBLE-CLICK)
+    // =========================================================================
+    function createKnobElement({ cc, name, defaultVal, color = 'cyan', bipolar = false, size = 50 }) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'knob-control flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-white/[0.02] transition w-full max-w-[76px]';
+      wrapper.title = `${name} (MIDI CC ${cc}) — Drag vertically, scroll wheel, or double-click to reset`;
+
+      const strokeColor = color === 'amber' ? '#ff9100' : color === 'violet' ? '#b388ff' : '#00e5ff';
+
+      wrapper.innerHTML = `
+        <div class="flex items-center justify-between w-full px-0.5">
+          <span class="text-[9px] font-mono text-slate-500">CC${cc}</span>
+          <span class="knob-val text-[10px] font-mono font-bold text-slate-200">${defaultVal}</span>
+        </div>
+        <div class="relative flex items-center justify-center" style="width:${size}px;height:${size}px;">
+          <svg viewBox="0 0 60 60" class="w-full h-full overflow-visible">
+            <!-- Background Track Arc -->
+            <path d="M 13.5 46.5 A 23 23 0 1 1 46.5 46.5" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Active Value Arc -->
+            <path class="knob-arc" d="" fill="none" stroke="${strokeColor}" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Hardware Cap -->
+            <circle class="knob-cap" cx="30" cy="30" r="17" fill="#131822" stroke="#334155" stroke-width="1.5" />
+            <!-- Indicator Line -->
+            <line class="knob-pointer" x1="30" y1="30" x2="30" y2="15" stroke="${strokeColor}" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <span class="text-[10px] font-medium text-slate-300 text-center leading-tight truncate w-full">${name}</span>
+      `;
+
+      const arc = wrapper.querySelector('.knob-arc');
+      const pointer = wrapper.querySelector('.knob-pointer');
+      const valText = wrapper.querySelector('.knob-val');
+
+      state.knobElements[cc] = { arc, pointer, valText, defaultVal, color, bipolar };
+      updateKnobVisual(cc, state.ccValues[cc] ?? defaultVal);
+
+      // Drag Logic (Mouse + Touch)
+      let startY = 0;
+      let startVal = 0;
+
+      const onPointerMove = (e) => {
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const deltaY = startY - clientY;
+        const sensitivity = e.shiftKey ? 0.25 : 0.75;
+        const newVal = Math.max(0, Math.min(127, Math.round(startVal + deltaY * sensitivity)));
+        if (newVal !== state.ccValues[cc]) {
+          sendCC(cc, newVal, true);
+        }
+      };
+
+      const onPointerUp = () => {
+        window.removeEventListener('mousemove', onPointerMove);
+        window.removeEventListener('mouseup', onPointerUp);
+        window.removeEventListener('touchmove', onPointerMove);
+        window.removeEventListener('touchend', onPointerUp);
+      };
+
+      const onPointerDown = (e) => {
+        e.preventDefault();
+        startY = e.touches ? e.touches[0].clientY : e.clientY;
+        startVal = state.ccValues[cc] ?? defaultVal;
+        window.addEventListener('mousemove', onPointerMove);
+        window.addEventListener('mouseup', onPointerUp);
+        window.addEventListener('touchmove', onPointerMove, { passive: false });
+        window.addEventListener('touchend', onPointerUp);
+      };
+
+      wrapper.addEventListener('mousedown', onPointerDown);
+      wrapper.addEventListener('touchstart', onPointerDown, { passive: false });
+
+      // Mouse Wheel Support
+      wrapper.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const step = e.deltaY < 0 ? 2 : -2;
+        const next = Math.max(0, Math.min(127, (state.ccValues[cc] ?? defaultVal) + step));
+        sendCC(cc, next, true);
+      }, { passive: false });
+
+      // Double-click to reset to default
+      wrapper.addEventListener('dblclick', () => {
+        sendCC(cc, defaultVal, true);
+      });
+
+      return wrapper;
+    }
+
+    function polarToCartesian(cx, cy, r, angleInDegrees) {
+      const rad = (angleInDegrees - 90) * Math.PI / 180.0;
+      return {
+        x: cx + (r * Math.cos(rad)),
+        y: cy + (r * Math.sin(rad))
+      };
+    }
+
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      if (Math.abs(endAngle - startAngle) < 0.5) return '';
+      const sweep = endAngle > startAngle ? 1 : 0;
+      const start = polarToCartesian(cx, cy, r, startAngle);
+      const end = polarToCartesian(cx, cy, r, endAngle);
+      const largeArcFlag = Math.abs(endAngle - startAngle) <= 180 ? '0' : '1';
+      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArcFlag} ${sweep} ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    }
+
+    function updateKnobVisual(cc, val) {
+      const item = state.knobElements[cc];
+      if (!item) return;
+
+      const norm = val / 127; // 0 to 1
+      const minAngle = -135;
+      const maxAngle = 135;
+      const currentAngle = minAngle + norm * (maxAngle - minAngle);
+
+      // Update pointer rotation
+      item.pointer.setAttribute('transform', `rotate(${currentAngle.toFixed(1)} 30 30)`);
+
+      // Update arc
+      if (item.bipolar) {
+        item.arc.setAttribute('d', describeArc(30, 30, 23, 0, currentAngle));
+        const signed = val - 64;
+        item.valText.textContent = signed > 0 ? `+${signed}` : `${signed}`;
+      } else {
+        item.arc.setAttribute('d', describeArc(30, 30, 23, minAngle, currentAngle));
+        item.valText.textContent = val;
+      }
+    }
+
+    // =========================================================================
+    // LIVE SVG VISUALIZERS (FILTER & ENVELOPES)
+    // =========================================================================
+    function updateVisualizersForCC(cc) {
+      // Filter CCs: 33 Morph, 34 Cutoff, 35 Resonance, 42 Type
+      if ([33, 34, 35, 42].includes(cc)) {
+        renderFilterVisualizer();
+      }
+      // FEG CCs
+      if ([22, 23, 24, 25].includes(cc)) {
+        state.activeEG = 'FEG';
+        renderEGVisualizer();
+      }
+      // AEG CCs
+      if ([26, 27, 28, 29].includes(cc)) {
+        state.activeEG = 'AEG';
+        renderEGVisualizer();
+      }
+      // MEG CCs
+      if ([43, 44, 45, 46].includes(cc)) {
+        state.activeEG = 'MEG';
+        renderEGVisualizer();
+      }
+    }
+
+    function renderFilterVisualizer() {
+      const cutoff = state.ccValues[34] ?? 100;
+      const res = state.ccValues[35] ?? 15;
+      const morph = state.ccValues[33] ?? 0;
+
+      const cx = 20 + (cutoff / 127) * 210;
+      const peakY = Math.max(6, 42 - (res / 127) * 36);
+      const morphRatio = morph / 127; // 0 = LP, 0.5 = BP, 1 = HP
+
+      const leftFloor = 42 + morphRatio * 34; // Drops down as morph moves toward HP
+      const rightFloor = 76 - morphRatio * 34; // Rises up as morph moves toward HP
+
+      const d = `M 0 ${leftFloor.toFixed(1)} L ${Math.max(5, cx - 18).toFixed(1)} ${leftFloor.toFixed(1)} Q ${cx.toFixed(1)} ${peakY.toFixed(1)} ${Math.min(255, cx + 18).toFixed(1)} ${rightFloor.toFixed(1)} L 260 ${rightFloor.toFixed(1)}`;
+      const fillD = `${d} L 260 80 L 0 80 Z`;
+
+      document.getElementById('filter-curve').setAttribute('d', d);
+      document.getElementById('filter-fill').setAttribute('d', fillD);
+
+      const modeLabel = morph < 35 ? 'LOWPASS' : morph < 92 ? 'BANDPASS / NOTCH' : 'HIGHPASS';
+      document.getElementById('filter-mode-readout').textContent = `${modeLabel} (${morph})`;
+    }
+
+    function renderEGVisualizer() {
+      const labelEl = document.getElementById('active-eg-label');
+      const curveEl = document.getElementById('eg-curve');
+      if (!labelEl || !curveEl) return;
+
+      let a, d, s, r, color;
+      if (state.activeEG === 'AEG') {
+        a = state.ccValues[26]; d = state.ccValues[27]; s = state.ccValues[28]; r = state.ccValues[29];
+        color = '#ff9100';
+      } else if (state.activeEG === 'MEG') {
+        a = state.ccValues[43]; d = state.ccValues[44]; s = state.ccValues[45]; r = state.ccValues[46];
+        color = '#b388ff';
+      } else {
+        a = state.ccValues[22]; d = state.ccValues[23]; s = state.ccValues[24]; r = state.ccValues[25];
+        color = '#00e5ff';
+      }
+
+      labelEl.textContent = state.activeEG;
+      labelEl.style.color = color;
+      curveEl.setAttribute('stroke', color);
+
+      const xA = 4 + (a / 127) * 42;
+      const xD = xA + 6 + (d / 127) * 42;
+      const yS = 28 - (s / 127) * 24;
+      const xS = xD + 22;
+      const xR = Math.min(156, xS + 6 + (r / 127) * 38);
+
+      curveEl.setAttribute('d', `M 4 28 L ${xA.toFixed(1)} 4 L ${xD.toFixed(1)} ${yS.toFixed(1)} L ${xS.toFixed(1)} ${yS.toFixed(1)} L ${xR.toFixed(1)} 28`);
+    }
+
+    // =========================================================================
+    // BUILD ALL UI PANELS & CONTROLS
+    // =========================================================================
+    function buildAllControls() {
+      // Populate MIDI Channels 1-16
+      const chSelect = document.getElementById('midi-channel');
+      for (let i = 1; i <= 16; i++) {
+        const opt = document.createElement('option');
+        opt.value = i - 1;
+        opt.textContent = `${i}`;
+        chSelect.appendChild(opt);
+      }
+      chSelect.addEventListener('change', (e) => {
+        state.channel = parseInt(e.target.value, 10);
+        updateMonitor(`MIDI CHANNEL SET TO ${state.channel + 1}`);
+      });
+
+      // Populate Parameter Knobs into their respective containers
+      COBALT8_PARAMS.forEach((param) => {
+        const container = document.getElementById(`group-${param.group}`);
+        if (container) {
+          const knob = createKnobElement({
+            cc: param.cc,
+            name: param.name,
+            defaultVal: param.default,
+            color: param.color,
+            bipolar: param.bipolar,
+            size: param.group.startsWith('lfo') ? 44 : 48
+          });
+          container.appendChild(knob);
+        }
+      });
+
+      // Build 8-Slot Modulation Matrix
+      const modGrid = document.getElementById('mod-matrix-grid');
+      MOD_MATRIX_SLOTS.forEach((slot) => {
+        const card = document.createElement('div');
+        card.className = 'hw-subpanel p-3 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-borderMetal/70 pb-1.5">
+            <span class="text-xs font-bold text-white">MOD SLOT ${slot.slot}</span>
+            <span class="text-[10px] font-mono text-slate-400">CC ${slot.srcCC}/${slot.dstCC}/${slot.depCC}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 place-items-center slot-knobs"></div>
+        `;
+        const knobHolder = card.querySelector('.slot-knobs');
+        knobHolder.appendChild(createKnobElement({ cc: slot.srcCC, name: 'Source', defaultVal: 0, color: 'cyan', size: 44 }));
+        knobHolder.appendChild(createKnobElement({ cc: slot.dstCC, name: 'Dest', defaultVal: 0, color: 'amber', size: 44 }));
+        knobHolder.appendChild(createKnobElement({ cc: slot.depCC, name: 'Depth', defaultVal: 64, color: 'violet', bipolar: true, size: 44 }));
+        modGrid.appendChild(card);
+      });
+
+      // Hovering over an EG card switches the live envelope curve preview
+      document.querySelectorAll('[data-eg-preview]').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          state.activeEG = el.getAttribute('data-eg-preview');
+          renderEGVisualizer();
+        });
+      });
+
+      renderFilterVisualizer();
+      renderEGVisualizer();
+    }
+
+    // =========================================================================
+    // VIRTUAL X/Y JOYSTICK & MINI AUDITION KEYBOARD
+    // =========================================================================
+    function initJoystick() {
+      const pad = document.getElementById('joystick-pad');
+      const puck = document.getElementById('joystick-puck');
+      const springCheckbox = document.getElementById('joystick-spring');
+      let dragging = false;
+
+      const updateJoystick = (clientX, clientY) => {
+        const rect = pad.getBoundingClientRect();
+        let nx = ((clientX - rect.left) / rect.width) * 2 - 1; // -1 to +1
+        let ny = -(((clientY - rect.top) / rect.height) * 2 - 1); // -1 to +1 (up is +1)
+
+        nx = Math.max(-1, Math.min(1, nx));
+        ny = Math.max(-1, Math.min(1, ny));
+
+        const px = ((nx + 1) / 2) * (rect.width - 28);
+        const py = ((-ny + 1) / 2) * (rect.height - 28);
+        puck.style.left = `${px}px`;
+        puck.style.top = `${py}px`;
+
+        // Map to COBALT8M Joystick CCs: X+ (116), X- (117), Y+ ModWheel (1), Y- (118)
+        const xPlus = nx > 0 ? Math.round(nx * 127) : 0;
+        const xMinus = nx < 0 ? Math.round(-nx * 127) : 0;
+        const yPlus = ny > 0 ? Math.round(ny * 127) : 0;
+        const yMinus = ny < 0 ? Math.round(-ny * 127) : 0;
+
+        if (xPlus !== state.ccValues[116]) sendCC(116, xPlus);
+        if (xMinus !== state.ccValues[117]) sendCC(117, xMinus);
+        if (yPlus !== state.ccValues[1]) sendCC(1, yPlus);
+        if (yMinus !== state.ccValues[118]) sendCC(118, yMinus);
+      };
+
+      const resetJoystick = () => {
+        const rect = pad.getBoundingClientRect();
+        puck.style.left = `${rect.width / 2 - 14}px`;
+        puck.style.top = `${rect.height / 2 - 14}px`;
+        sendCC(116, 0);
+        sendCC(117, 0);
+        sendCC(1, 0);
+        sendCC(118, 0);
+      };
+
+      pad.addEventListener('mousedown', (e) => {
+        dragging = true;
+        updateJoystick(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (dragging) updateJoystick(e.clientX, e.clientY);
+      });
+      window.addEventListener('mouseup', () => {
+        if (dragging) {
+          dragging = false;
+          if (springCheckbox.checked) resetJoystick();
+        }
+      });
+
+      pad.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        dragging = true;
+        updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      pad.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (dragging) updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      pad.addEventListener('touchend', () => {
+        dragging = false;
+        if (springCheckbox.checked) resetJoystick();
+      });
+    }
+
+    function initMiniKeyboard() {
+      const kbd = document.getElementById('mini-keyboard');
+      // 2 Octaves (24 semitones: C to B x2)
+      const notesPattern = [
+        { semi: 0, black: false }, { semi: 1, black: true },
+        { semi: 2, black: false }, { semi: 3, black: true },
+        { semi: 4, black: false },
+        { semi: 5, black: false }, { semi: 6, black: true },
+        { semi: 7, black: false }, { semi: 8, black: true },
+        { semi: 9, black: false }, { semi: 10, black: true },
+        { semi: 11, black: false },
+        { semi: 12, black: false }, { semi: 13, black: true },
+        { semi: 14, black: false }, { semi: 15, black: true },
+        { semi: 16, black: false },
+        { semi: 17, black: false }, { semi: 18, black: true },
+        { semi: 19, black: false }, { semi: 20, black: true },
+        { semi: 21, black: false }, { semi: 22, black: true },
+        { semi: 23, black: false }
+      ];
+
+      const whiteKeys = notesPattern.filter(n => !n.black);
+      const whiteWidthPct = 100 / whiteKeys.length;
+      let whiteIndex = 0;
+
+      notesPattern.forEach((n) => {
+        const key = document.createElement('div');
+        if (!n.black) {
+          key.className = 'piano-white h-full cursor-pointer';
+          key.style.width = `${whiteWidthPct}%`;
+          whiteIndex++;
+        } else {
+          key.className = 'piano-black h-[60%] absolute top-0 cursor-pointer';
+          key.style.width = `${whiteWidthPct * 0.62}%`;
+          key.style.left = `${(whiteIndex * whiteWidthPct) - (whiteWidthPct * 0.31)}%`;
+        }
+
+        const triggerOn = (e) => {
+          e.preventDefault();
+          const noteNum = state.baseOctave + n.semi;
+          const vel = parseInt(document.getElementById('kbd-velocity').value, 10);
+          key.classList.add('active');
+          sendNoteOn(noteNum, vel);
+        };
+        const triggerOff = () => {
+          if (!key.classList.contains('active')) return;
+          const noteNum = state.baseOctave + n.semi;
+          key.classList.remove('active');
+          sendNoteOff(noteNum);
+        };
+
+        key.addEventListener('mousedown', triggerOn);
+        key.addEventListener('mouseup', triggerOff);
+        key.addEventListener('mouseleave', triggerOff);
+        key.addEventListener('touchstart', triggerOn, { passive: false });
+        key.addEventListener('touchend', triggerOff);
+
+        kbd.appendChild(key);
+      });
+
+      // Octave Shift & Velocity Readout
+      const updateOctLabel = () => {
+        const oct = Math.floor(state.baseOctave / 12) - 1;
+        document.getElementById('kbd-octave-display').textContent = `C${oct}`;
+      };
+      document.getElementById('btn-oct-down').addEventListener('click', () => {
+        state.baseOctave = Math.max(12, state.baseOctave - 12);
+        updateOctLabel();
+      });
+      document.getElementById('btn-oct-up').addEventListener('click', () => {
+        state.baseOctave = Math.min(84, state.baseOctave + 12);
+        updateOctLabel();
+      });
+      document.getElementById('kbd-velocity').addEventListener('input', (e) => {
+        document.getElementById('kbd-vel-val').textContent = e.target.value;
+      });
+
+      // Sustain Toggle
+      const sustainBtn = document.getElementById('btn-sustain-hold');
+      sustainBtn.addEventListener('click', () => {
+        state.sustainOn = !state.sustainOn;
+        const val = state.sustainOn ? 127 : 0;
+        sendCC(64, val, true);
+        sustainBtn.textContent = `SUSTAIN (CC 64): ${state.sustainOn ? 'ON' : 'OFF'}`;
+        sustainBtn.classList.toggle('border-amberGlow', state.sustainOn);
+        sustainBtn.classList.toggle('text-amberGlow', state.sustainOn);
+      });
+    }
+
+    // =========================================================================
+    // PATCH MANAGEMENT, DIN-SAFE DUMP & ALIEN MUTATOR
+    // =========================================================================
+    async function sendFullPatchDump() {
+      if (!state.midiOut) {
+        showToast('Connect a MIDI Output port first to sync CCs.', 'error');
+        return;
+      }
+      const entries = Object.entries(state.ccValues);
+      showToast(`Syncing ${entries.length} CCs over 5-pin DIN...`, 'info');
+
+      for (const [ccStr, val] of entries) {
+        const cc = parseInt(ccStr, 10);
+        // Skip system reset / panic CCs during patch dump
+        if ([120, 121, 123, 124, 125].includes(cc)) continue;
+        sendCC(cc, val, false);
+        // 5ms pacing prevents 31.25 kbps 5-pin MIDI DIN buffer overflow
+        await new Promise(r => setTimeout(r, 5));
+      }
+      showToast('Full patch synced to COBALT8M!', 'success');
+    }
+
+    function alienMutate() {
+      // Randomizes core synthesis parameters while keeping Master Volume & Pitch safe
+      const synthCCs = [
+        62, 16, 19, 63, 17, 20, 18, 9, // Oscillators & Mix
+        34, 35, 33, 42,                // Filter
+        22, 23, 24, 25, 32,            // FEG
+        26, 27, 28, 29,                // AEG
+        43, 44, 45, 46, 49,            // MEG
+        36, 37, 39, 47, 48, 50, 3, 13, 21, // LFOs 1-3
+        73, 41                         // FX Amount & Delay Mode
+      ];
+
+      synthCCs.forEach((cc) => {
+        let val = Math.floor(Math.random() * 128);
+        // Keep AEG attack & sustain playable
+        if (cc === 26) val = Math.floor(Math.random() * 45);
+        if (cc === 28) val = 45 + Math.floor(Math.random() * 82);
+        if (cc === 34) val = 28 + Math.floor(Math.random() * 95);
+        state.ccValues[cc] = val;
+        updateKnobVisual(cc, val);
+      });
+
+      renderFilterVisualizer();
+      renderEGVisualizer();
+      sendFullPatchDump();
+      showToast('👽 Alien patch generated & transmitted!', 'success');
+    }
+
+    function initPatch() {
+      COBALT8_PARAMS.forEach(p => {
+        state.ccValues[p.cc] = p.default;
+        updateKnobVisual(p.cc, p.default);
+      });
+      MOD_MATRIX_SLOTS.forEach(s => {
+        state.ccValues[s.srcCC] = 0;
+        state.ccValues[s.dstCC] = 0;
+        state.ccValues[s.depCC] = 64;
+        updateKnobVisual(s.srcCC, 0);
+        updateKnobVisual(s.dstCC, 0);
+        updateKnobVisual(s.depCC, 64);
+      });
+      renderFilterVisualizer();
+      renderEGVisualizer();
+      sendFullPatchDump();
+    }
+
+    // LocalStorage & JSON Patch Import/Export
+    function loadSavedPatchesFromStorage() {
+      try {
+        const raw = localStorage.getItem('cobalt8m_web_patches');
+        state.savedPatches = raw ? JSON.parse(raw) : {};
+      } catch {
+        state.savedPatches = {};
+      }
+      refreshPatchDropdown();
+    }
+
+    function refreshPatchDropdown() {
+      const sel = document.getElementById('patch-preset-select');
+      sel.innerHTML = '<option value="">-- Saved Patches --</option>';
+      Object.keys(state.savedPatches).sort().forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyPatchData(ccMap, patchName = 'Loaded Patch') {
+      Object.entries(ccMap).forEach(([ccStr, val]) => {
+        const cc = parseInt(ccStr, 10);
+        state.ccValues[cc] = val;
+        updateKnobVisual(cc, val);
+      });
+      renderFilterVisualizer();
+      renderEGVisualizer();
+      sendFullPatchDump();
+      showToast(`Loaded "${patchName}"`, 'success');
+    }
+
+    // =========================================================================
+    // UI TABS, BUTTON LISTENERS & TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderCol = type === 'error' ? 'border-rose-500 text-rose-200' :
+                        type === 'success' ? 'border-cyanGlow text-cyanGlow' :
+                        'border-amberGlow text-amberGlow';
+      toast.className = `bg-panel/95 backdrop-blur border ${borderCol} px-3.5 py-2 rounded-lg shadow-xl text-xs font-medium transition-opacity duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function bindEvents() {
+      // Tab switching
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('active', 'bg-cyanGlow/20', 'text-cyanGlow', 'border-cyanGlow/40');
+            b.classList.add('text-slate-400', 'border-transparent');
+          });
+          btn.classList.add('active', 'bg-cyanGlow/20', 'text-cyanGlow', 'border-cyanGlow/40');
+          btn.classList.remove('text-slate-400', 'border-transparent');
+
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+          document.getElementById(`tab-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // MIDI Port Selectors
+      document.getElementById('midi-out-select').addEventListener('change', (e) => selectMIDIOut(e.target.value));
+      document.getElementById('midi-in-select').addEventListener('change', (e) => selectMIDIIn(e.target.value));
+      document.getElementById('btn-rescan-midi').addEventListener('click', initWebMIDI);
+
+      // Patch Toolbar Buttons
+      document.getElementById('btn-send-dump').addEventListener('click', sendFullPatchDump);
+      document.getElementById('btn-alien-mutate').addEventListener('click', alienMutate);
+      document.getElementById('btn-init-patch').addEventListener('click', initPatch);
+
+      // MIDI Panic
+      document.getElementById('btn-panic').addEventListener('click', () => {
+        sendCC(123, 0);
+        sendCC(120, 0);
+        showToast('MIDI Panic sent (CC 123 & CC 120)', 'info');
+      });
+
+      // Save Patch to LocalStorage
+      document.getElementById('btn-save-patch').addEventListener('click', () => {
+        const defaultName = `Alien Patch ${Object.keys(state.savedPatches).length + 1}`;
+        // Inline modal-free prompt fallback using custom input dialog
+        const name = window.prompt('Enter patch name to save in browser:', defaultName);
+        if (!name) return;
+        state.savedPatches[name] = { ...state.ccValues };
+        localStorage.setItem('cobalt8m_web_patches', JSON.stringify(state.savedPatches));
+        refreshPatchDropdown();
+        document.getElementById('patch-preset-select').value = name;
+        showToast(`Saved "${name}" to browser storage`, 'success');
+      });
+
+      // Load Patch from Dropdown
+      document.getElementById('patch-preset-select').addEventListener('change', (e) => {
+        const name = e.target.value;
+        if (name && state.savedPatches[name]) {
+          applyPatchData(state.savedPatches[name], name);
+        }
+      });
+
+      // Export JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const payload = {
+          synth: 'Modal COBALT8M',
+          exportedAt: new Date().toISOString(),
+          ccValues: state.ccValues
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `cobalt8m-patch-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Import JSON
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const map = parsed.ccValues || parsed;
+            applyPatchData(map, file.name);
+          } catch {
+            showToast('Invalid JSON patch file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Arp & Sequencer Quick Trigger Buttons
+      document.getElementById('btn-arp-toggle').addEventListener('click', () => {
+        const next = (state.ccValues[58] ?? 0) > 63 ? 0 : 127;
+        sendCC(58, next, true);
+      });
+
+      document.querySelectorAll('.seq-trigger-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cc = parseInt(btn.getAttribute('data-cc'), 10);
+          const next = (state.ccValues[cc] ?? 0) > 63 ? 0 : 127;
+          sendCC(cc, next, true);
+        });
+      });
+
+      // System CC Buttons (Omni On/Off, Reset CCs, All Sound Off)
+      document.querySelectorAll('.sys-cc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cc = parseInt(btn.getAttribute('data-sys-cc'), 10);
+          sendCC(cc, 0, false);
+          showToast(`Sent System CC ${cc}`, 'info');
+        });
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      buildAllControls();
+      initJoystick();
+      initMiniKeyboard();
+      loadSavedPatchesFromStorage();
+      bindEvents();
+      initWebMIDI();
+    });
+  </script>
+</body>
+</html>
